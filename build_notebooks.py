@@ -1,7 +1,7 @@
 """Build excelformer_cpu.ipynb and excelformer_gpu.ipynb from excelformer_repro.py.
 
-Cell markers: `# %%` (code) or `# %% [markdown]`, optionally followed by a tag `cpu`, `gpu` or `test`.
-Untagged cells go into every notebook; `test` cells only into excelformer_{cpu,gpu}_test.ipynb. `# !cmd` lines in code cells become `!cmd` (shell) lines.
+Cell markers: `# %%` (code) or `# %% [markdown]`, optionally followed by a tag `cpu` or `gpu`.
+Untagged cells go into both notebooks. `# !cmd` lines in code cells become `!cmd` (shell) lines.
 Usage: python build_notebooks.py [--py]   (--py also writes excelformer_cpu.py / excelformer_gpu.py for testing)
 """
 import json
@@ -9,7 +9,7 @@ import re
 import sys
 
 SRC = "excelformer_repro.py"
-MARKER = re.compile(r"^# %%( \[markdown\])?(?: (cpu|gpu|test))?[ \t]*$", re.M)
+MARKER = re.compile(r"^# %%( \[markdown\])?(?: (cpu|gpu))?[ \t]*$", re.M)
 
 
 def cells():
@@ -20,11 +20,11 @@ def cells():
         yield bool(m.group(1)), m.group(2), body
 
 
-def build(target, test=False):
-    name = f"excelformer_{target}" + ("_test" if test else "")
+def build(target):
+    name = f"excelformer_{target}"
     nb_cells, py = [], []
     for is_md, tag, body in cells():
-        if tag not in (None, target) and not (tag == "test" and test):
+        if tag not in (None, target):
             continue
         if is_md:
             text = "\n".join(l[2:] if l.startswith("# ") else l.lstrip("#") for l in body.split("\n")).strip()
@@ -49,4 +49,3 @@ def build(target, test=False):
 
 for t in ("cpu", "gpu"):
     build(t)
-    build(t, test=True)  # tiny-subset end-to-end check (cells tagged `test` override the config)

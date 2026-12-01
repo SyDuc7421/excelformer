@@ -48,12 +48,6 @@ warnings.filterwarnings("ignore")
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 print("device:", DEVICE, torch.cuda.get_device_name(0) if DEVICE.type == "cuda" else "")
 
-# %% cpu
-NOTEBOOK = "cpu"  # which notebook this is (used by the test cell to clean only its own results)
-
-# %% gpu
-NOTEBOOK = "gpu"
-
 # %% [markdown]
 # ## Config
 
@@ -100,31 +94,6 @@ if QUICK:
     GBDT_TUNE_TRIALS = 2
     EXCEL_MAX_EPOCHS = 3
     DNN_TUNE_TRIALS = 2
-
-# %% test
-# TEST NOTEBOOK: a tiny subset run end-to-end (small AND large, every experiment) to catch bugs before the real run.
-# 1 seed, 3 epochs, 3 tuning trials; results go to a separate `_test` folder. Each test notebook deletes only
-# its own previous test results there, so the CPU and GPU test notebooks can share the folder.
-import glob
-
-RESULTS_DIR = RESULTS_DIR.rstrip("/") + "_test"
-os.makedirs(RESULTS_DIR, exist_ok=True)
-_OWN = {"cpu": ["exp1_gbdt_*.csv"],
-        "gpu": ["exp1_nn_*.csv", "exp2*.csv", "dnn_params.json", "rank_report.txt", "exp1_small_per_dataset.csv"]}
-for _pat in _OWN[NOTEBOOK]:
-    for _f in glob.glob(os.path.join(RESULTS_DIR, _pat)):
-        os.remove(_f)
-SMALL_DATASETS = ["[kaggle]Campus Recruitment",    # binclass, categorical columns
-                  "[openml]cpu",                   # regression, categorical columns
-                  "[openml]yacht_hydrodynamics"]   # regression, numerical only
-LARGE_DATASETS = ["eye", "california"]             # multiclass + regression, named batch sizes
-RUN_LARGE = True
-SEEDS_SMALL = [0]
-SEEDS_LARGE = [0]
-EXCEL_MAX_EPOCHS = 3
-GBDT_TUNE_TRIALS = 3
-DNN_TUNE_TRIALS = 3
-print("TEST MODE ->", RESULTS_DIR)
 
 # %% [markdown]
 # ## Data loading (HuggingFace parquet → numpy)

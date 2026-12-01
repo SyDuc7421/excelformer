@@ -8,7 +8,6 @@
 | `build_notebooks.py` | Sinh 2 notebook từ `excelformer_repro.py`: `python build_notebooks.py` |
 | `excelformer_cpu.ipynb` | Notebook **CPU**: GBDT (XGBoost, CatBoost) cho Exp 1 |
 | `excelformer_gpu.ipynb` | Notebook **GPU** (Colab T4): Exp 1 phần neural (ExcelFormer, MLP, FT-Transformer), Exp 2a, 2b, rank report (Exp 3) |
-| `excelformer_cpu_test.ipynb`, `excelformer_gpu_test.ipynb` | Bản test của 2 notebook trên: chạy toàn bộ thực nghiệm trên subset nhỏ (xem mục 7) |
 | `bin/`, `lib/`, `run_*.py`, `tune_*.py`, `run_experiment/` | Repo gốc của tác giả (github.com/whatashot/excelformer, commit `17f7052`), chỉ để đối chiếu |
 
 Sửa code thì sửa `excelformer_repro.py` rồi chạy lại `build_notebooks.py`, không sửa trực tiếp file `.ipynb`.
@@ -179,20 +178,3 @@ so với paper Table 14 đã ghi trong lịch sử trao đổi, không dùng cho
 - Không chạy ExcelFormer (t) (Mix Tuned / Fully Tuned).
 - MLP/FTT tune một lần mỗi dataset (seed 0) thay vì mỗi seed.
 - Seed 0–4 thay vì 42, 20, 31, 53, 64 của repo gốc.
-
-## 7. Notebook test (chạy trước khi chạy thật)
-
-`excelformer_cpu_test.ipynb` và `excelformer_gpu_test.ipynb` là bản sao của 2 notebook thật, thêm một cell
-(tag `test`) sau Config để chạy **toàn bộ thực nghiệm** trên subset rất nhỏ, nhằm bắt bug trước khi chạy thật:
-
-| Thiết lập | Giá trị test |
-|---|---|
-| Small | Campus Recruitment (binclass, có categorical), cpu (regression, có categorical), yacht_hydrodynamics (regression, chỉ cột số) |
-| Large | eye (multiclass), california (regression) — bật `RUN_LARGE` |
-| Seed | 1 (seed 0) |
-| Epoch tối đa | 3 |
-| Optuna trial | 3 (GBDT và MLP/FTT) |
-| Thư mục kết quả | `RESULTS_DIR` + `_test`, xoá sạch mỗi lần chạy |
-
-Thứ tự: chạy `excelformer_cpu_test` và `excelformer_gpu_test`, không có lỗi / `FAILED` thì mới chạy 2 notebook thật.
-
