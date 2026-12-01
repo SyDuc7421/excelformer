@@ -65,8 +65,10 @@ Không chạy cùng một thực nghiệm ở 2 phiên song song (CSV ghi nối 
   Mixup: một λ cho cả batch. Regression trộn target, classification trộn loss.
 
 ### GBDT
-- XGBoost / CatBoost, **luôn chạy CPU**, 2000 cây, early stopping 50 vòng trên val.
-- `(d)` = tham số mặc định. `(t)` = Optuna 20 trial tối ưu điểm val (paper dùng 500 trial).
+- XGBoost / CatBoost, **luôn chạy CPU**, **4096 cây**, early stopping 50 vòng trên val; CatBoost thêm `od_pval = 0.001`
+  (paper Table 9, 10).
+- `(d)` = tham số mặc định. `(t)` = Optuna **50 trial** tối ưu điểm val (paper dùng 500; 50 là mức paper dùng ở Table 7).
+- Không gian tune theo paper Table 9, 10; XGBoost gamma / lambda / alpha lấy trong {0, LogUniform[1e-8, 1e2]}.
 
 ## 2. Các thành phần của ExcelFormer (có công tắc bật/tắt)
 
@@ -108,8 +110,8 @@ Hai mô hình DNN mà paper Table 1 dùng làm baseline.
 | MLP (t) | `n_layers` × (Linear → ReLU → Dropout) → Linear | n_layers 1–8, d 64–512, dropout 0–0.5, lr 1e-5–1e-2, wd 1e-6–1e-3 |
 | FT-Transformer (t) | Tokenizer tuyến tính có bias + token [CLS]; pre-norm (layer đầu không LayerNorm trước attention); FFN ReGLU; head LayerNorm → ReLU → Linear trên [CLS] | n_layers 1–4, d 64–512 (bước 8), 8 head, attention dropout 0–0.5, FFN factor 2/3–8/3, FFN dropout 0–0.5, residual dropout 0–0.2, lr 1e-5–1e-3, wd 1e-6–1e-3 |
 
-- FT-Transformer khớp `bin/ft_transformer.py` của repo gốc. **Không** phải backbone "FTT" của Exp 2b
-  (backbone đó là ExcelFormer tắt SPA, IAI, GLU, dùng cho ablation).
+- FT-Transformer khớp `bin/ft_transformer.py` của repo gốc. Exp 2b dùng cùng lớp này nhưng với cấu hình mặc định
+  (không tune) làm backbone của Table 5.
 - Tune: Optuna TPE, `DNN_TUNE_TRIALS` = 50 trial mỗi dataset như paper, trên val, một lần với seed 0
   (patience 16 khi tune). Tham số tốt nhất lưu ở `dnn_params.json`, dùng lại cho cả 5 seed (patience 32).
 - Huấn luyện: AdamW, cùng batch size, số epoch tối đa và early stopping như ExcelFormer; lr cố định (không warm-up).
@@ -136,7 +138,13 @@ Hai mô hình DNN mà paper Table 1 dùng làm baseline.
 | Feat-Mix | 2.50 | 2.38 |
 | Hid-Mix | 2.24 | 2.36 |
 
-Backbone "FTT" = ExcelFormer tắt SPA, IAI, GLU. CutMix = Feat-Mix với importance đều (repo gốc không có CutMix).
+Backbone như paper:
+- **FT-Transformer thật** (cùng lớp với FTT (t) của Exp 1) với cấu hình mặc định của Gorishniy et al. 2021:
+  3 layer, d = 192, 8 head, attention dropout 0.2, FFN factor 4/3, FFN dropout 0.1, lr 1e-4, wd 1e-5.
+  Hid-Mix áp vào token feature (trước token [CLS]); Feat-Mix / CutMix / Mixup áp vào input.
+- ExcelFormer với cấu hình mặc định.
+
+Rank tính riêng cho từng backbone. CutMix = Feat-Mix với importance đều (repo gốc không có CutMix).
 18 × 5 × 10 = **900 lần chạy** → `exp2b_ablation_da.csv`.
 
 ### Exp 3 — Báo cáo rank (không train) — GPU
@@ -174,7 +182,7 @@ Chỉ chạy notebook mới **sau khi** notebook v1 trên Colab đã dừng.
 
 ## 6. Khác biệt với paper (cần nêu khi viết báo cáo)
 - Ít dataset: 18/96 small (chọn tay, có thể bias), large tạm hoãn → so **thứ tự**, không so giá trị rank.
-- GBDT tune 20 trial thay vì 500 → có lợi cho ExcelFormer.
+- GBDT tune 50 trial thay vì 500 → có lợi cho ExcelFormer.
 - Paper xếp hạng ~12 mô hình, ở đây 9.
 - Không chạy ExcelFormer (t) (Mix Tuned / Fully Tuned).
 - MLP/FTT tune một lần mỗi dataset (seed 0) thay vì mỗi seed.

@@ -73,7 +73,7 @@ os.makedirs(DATA_DIR, exist_ok=True)
 
 SEEDS_SMALL = [0, 1, 2, 3, 4]
 SEEDS_LARGE = [0, 1, 2]
-GBDT_TUNE_TRIALS = 20          # paper: 500 for GBDTs; reduced for Colab
+GBDT_TUNE_TRIALS = 50          # paper: 500 for GBDTs (50 in its Table 7 timing); reduced for Colab
 EXCEL_MAX_EPOCHS = 500
 EXCEL_PATIENCE = 32            # paper Sec. 6.1
 DNN_TUNE_TRIALS = 50           # MLP / FTT (Exp 1); paper: 50 iterations on small datasets
@@ -362,6 +362,7 @@ class ExcelFormer(nn.Module):
     def __init__(self, f, n_out, cfg: ExcelCfg):
         super().__init__()
         self.cfg = cfg
+        self.d_hidden = cfg.d
         self.tok = Tokenizer(f, cfg.d, cfg.glu)
         self.blocks = nn.ModuleList()
         for i in range(cfg.n_layers):
@@ -415,7 +416,7 @@ def mixed_batch_loss(model, task, xb, yb, cfg: ExcelCfg, mi):
         w = (keep * imp).sum(1)  # Eq. 8
     elif cfg.mix == "hid_mix":  # per-sample rate; keep own dim where rand < rate; lambda = rate
         rate = torch.from_numpy(np.random.beta(cfg.alpha, cfg.alpha, size=(B, 1))).float().to(xb.device)
-        keep = (torch.rand(B, cfg.d, device=xb.device) < rate).float().unsqueeze(1)
+        keep = (torch.rand(B, model.d_hidden, device=xb.device) < rate).float().unsqueeze(1)
         out = model(xb, hid_mix=(keep, perm))
         w = rate[:, 0]
     else:
@@ -547,9 +548,13 @@ class FTTransformer(nn.Module):
         self.blocks = nn.ModuleList([FTTBlock(d, n_heads, attn_dropout, hidden, ffn_dropout, res_dropout, i == 0)
                                      for i in range(n_layers)])
         self.head = nn.Sequential(nn.LayerNorm(d), nn.ReLU(), nn.Linear(d, n_out))
+        self.d_hidden = d
 
-    def forward(self, x):
+    def forward(self, x, hid_mix=None):
         z = x.unsqueeze(-1) * self.W + self.b                        # [B, f, d]
+        if hid_mix is not None:  # Hid-Mix on the feature tokens (keep mask [B, 1, d], permutation)
+            s, perm = hid_mix
+            z = s * z + (1 - s) * z[perm]
         z = torch.cat([self.cls.expand(len(z), -1, -1), z], dim=1)  # [B, 1+f, d]
         for blk in self.blocks:
             z = blk(z)
@@ -589,7 +594,13 @@ class optuna_fixed:  # minimal stand-in for an Optuna trial that replays stored 
         return int(self.p[name])
 
 
-def train_dnn(P: Prepared, kind, arch, lr, wd, seed, patience):
+# FT-Transformer default configuration (Gorishniy et al. 2021), used as the Table 5 backbone.
+FTT_DEFAULT = dict(arch=dict(n_layers=3, d=192, n_heads=8, attn_dropout=0.2, ffn_factor=4 / 3, ffn_dropout=0.1,
+                             res_dropout=0.0), lr=1e-4, wd=1e-5)
+
+
+def train_dnn(P: Prepared, kind, arch, lr, wd, seed, patience, mix="none", alpha=0.5):
+    """Train MLP / FT-Transformer; `mix` applies the same augmentations as ExcelFormer (FTT only for hid_mix)."""
     torch.manual_seed(seed)
     np.random.seed(seed)
     f = P.X["train"].shape[1]
@@ -598,6 +609,8 @@ def train_dnn(P: Prepared, kind, arch, lr, wd, seed, patience):
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=wd)
     Xtr = torch.from_numpy(P.X["train"]).to(DEVICE)
     ytr = torch.from_numpy(P.y["train"]).to(DEVICE)
+    mi = torch.from_numpy(P.mi / max(P.mi.sum(), 1e-12)).float().to(DEVICE)
+    mix_cfg = ExcelCfg(mix=mix, alpha=alpha)  # only .mix and .alpha are used by mixed_batch_loss
     bs = batch_size_for(P)
     best_val, best_test, best_epoch, bad = -np.inf, None, 0, 0
     t0 = time.time()
@@ -608,7 +621,7 @@ def train_dnn(P: Prepared, kind, arch, lr, wd, seed, patience):
             b = idx[i:i + bs]
             if len(b) < 2:
                 continue
-            loss = _loss(P.task, model(Xtr[b]), ytr[b]).mean()
+            loss = mixed_batch_loss(model, P.task, Xtr[b], ytr[b], mix_cfg, mi)
             opt.zero_grad(set_to_none=True)
             loss.backward()
             opt.step()
@@ -670,6 +683,12 @@ def dnn(kind):
     return lambda P, seed: run_dnn(P, kind, seed)
 
 
+def ftt_default(mix):
+    """FT-Transformer with its default configuration and the given augmentation (Table 5 backbone)."""
+    return lambda P, seed: train_dnn(P, "ftt", FTT_DEFAULT["arch"], FTT_DEFAULT["lr"], FTT_DEFAULT["wd"], seed,
+                                     patience=EXCEL_PATIENCE, mix=mix)
+
+
 # %% [markdown] cpu
 # ## GBDT baselines (default + Optuna-tuned on the validation split; always on CPU)
 
@@ -680,13 +699,13 @@ def _gbdt_fit_predict(kind, P: Prepared, params, seed):
         import xgboost as xgb
         obj = {"binclass": "binary:logistic", "multiclass": "multi:softprob", "regression": "reg:squarederror"}[P.task]
         m = xgb.XGBClassifier if P.n_classes > 1 else xgb.XGBRegressor
-        model = m(n_estimators=2000, early_stopping_rounds=50, objective=obj, random_state=seed,
+        model = m(n_estimators=4096, early_stopping_rounds=50, objective=obj, random_state=seed,
                   tree_method="hist", device="cpu", verbosity=0, **params)
         model.fit(Xtr, ytr, eval_set=[(Xva, yva)], verbose=False)
     else:
         import catboost as cb
         m = cb.CatBoostClassifier if P.n_classes > 1 else cb.CatBoostRegressor
-        model = m(iterations=2000, early_stopping_rounds=50, random_seed=seed, verbose=False,
+        model = m(iterations=4096, early_stopping_rounds=50, od_pval=0.001, random_seed=seed, verbose=False,
                   task_type="CPU", **params)
         model.fit(Xtr, ytr, eval_set=(Xva, yva))
 
@@ -700,6 +719,13 @@ def _gbdt_fit_predict(kind, P: Prepared, params, seed):
     return score(P.task, yva, pred(Xva)), score(P.task, P.y["test"], pred(P.X["test"]))
 
 
+def _zero_or_log(trial, name, lo, hi):
+    """Paper Table 9: {0, LogUniform[lo, hi]}."""
+    if trial.suggest_categorical(f"{name}_is_zero", [True, False]):
+        return 0.0
+    return trial.suggest_float(name, lo, hi, log=True)
+
+
 def _suggest(kind, trial):
     if kind == "xgboost":  # search space after Gorishniy et al. (2021), as used by the paper
         return dict(max_depth=trial.suggest_int("max_depth", 3, 10),
@@ -708,9 +734,9 @@ def _suggest(kind, trial):
                     learning_rate=trial.suggest_float("learning_rate", 1e-5, 1, log=True),
                     colsample_bylevel=trial.suggest_float("colsample_bylevel", 0.5, 1.0),
                     colsample_bytree=trial.suggest_float("colsample_bytree", 0.5, 1.0),
-                    gamma=trial.suggest_float("gamma", 1e-8, 1e2, log=True),
-                    reg_lambda=trial.suggest_float("reg_lambda", 1e-8, 1e2, log=True),
-                    reg_alpha=trial.suggest_float("reg_alpha", 1e-8, 1e2, log=True))
+                    gamma=_zero_or_log(trial, "gamma", 1e-8, 1e2),
+                    reg_lambda=_zero_or_log(trial, "reg_lambda", 1e-8, 1e2),
+                    reg_alpha=_zero_or_log(trial, "reg_alpha", 1e-8, 1e2))
     return dict(depth=trial.suggest_int("depth", 3, 10),
                 learning_rate=trial.suggest_float("learning_rate", 1e-5, 1, log=True),
                 bagging_temperature=trial.suggest_float("bagging_temperature", 0, 1),
@@ -727,7 +753,7 @@ def run_gbdt(P: Prepared, kind, tuned, seed):
         study = optuna.create_study(direction="maximize", sampler=optuna.samplers.TPESampler(seed=seed))
         study.optimize(lambda t: _gbdt_fit_predict(kind, P, _suggest(kind, t), seed)[0],
                        n_trials=GBDT_TUNE_TRIALS)
-        params = study.best_params
+        params = _suggest(kind, optuna.trial.FixedTrial(study.best_params))
     val, test = _gbdt_fit_predict(kind, P, params, seed)
     return dict(val=val, test=test, seconds=time.time() - t0)
 
@@ -865,14 +891,16 @@ res_abl_arch = run_grid("exp2a_ablation_arch.csv", small, ABL_ARCH, lambda n: SE
 
 # %% [markdown] gpu
 # ## Experiment 2b — data augmentation comparison (Table 5)
-# "FT-Transformer" backbone = the same network with SPA, IAI and GLU switched off.
+# Backbones as in the paper: the real FT-Transformer [30] with its default configuration (Gorishniy et al. 2021:
+# 3 layers, d = 192, 8 heads, attention dropout 0.2, FFN factor 4/3, FFN dropout 0.1, lr 1e-4, wd 1e-5), and
+# ExcelFormer with its default configuration. Ranks are computed separately per backbone.
 
 # %% gpu
 ABL_DA = {}
-for backbone, kw in [("FTT", dict(spa=False, iai=False, glu=False)), ("ExcelFormer", {})]:
-    for mix, lab in [("none", "N/A"), ("mixup", "Mixup"), ("cutmix", "CutMix"),
-                     ("feat_mix", "Feat-Mix"), ("hid_mix", "Hid-Mix")]:
-        ABL_DA[f"{backbone} | {lab}"] = excel(mix=mix, **kw)
+for mix, lab in [("none", "N/A"), ("mixup", "Mixup"), ("cutmix", "CutMix"),
+                 ("feat_mix", "Feat-Mix"), ("hid_mix", "Hid-Mix")]:
+    ABL_DA[f"FTT | {lab}"] = ftt_default(mix)
+    ABL_DA[f"ExcelFormer | {lab}"] = excel(mix=mix)
 res_abl_da = run_grid("exp2b_ablation_da.csv", small, ABL_DA, lambda n: SEEDS_SMALL)
 
 # %% [markdown] gpu
