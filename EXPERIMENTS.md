@@ -9,7 +9,6 @@
 | `excelformer_cpu.ipynb` | Notebook **CPU**: GBDT (XGBoost, CatBoost) cho Exp 1 |
 | `excelformer_gpu.ipynb` | Notebook **GPU** (Colab T4): Exp 1 phần neural (ExcelFormer, MLP, FT-Transformer), Exp 2a, 2b, rank report (Exp 3) |
 | `excelformer_cpu_test.ipynb`, `excelformer_gpu_test.ipynb` | Bản test của 2 notebook trên: chạy toàn bộ thực nghiệm trên subset nhỏ (xem mục 7) |
-| `excelformer_repro_v1.ipynb` | Notebook lần chạy đầu (code trước khi căn theo repo gốc), chỉ để tham khảo |
 | `bin/`, `lib/`, `run_*.py`, `tune_*.py`, `run_experiment/` | Repo gốc của tác giả (github.com/whatashot/excelformer, commit `17f7052`), chỉ để đối chiếu |
 
 Sửa code thì sửa `excelformer_repro.py` rồi chạy lại `build_notebooks.py`, không sửa trực tiếp file `.ipynb`.
@@ -154,18 +153,11 @@ Rank tính riêng cho từng backbone. CutMix = Feat-Mix với importance đều
 
 Đầu ra: `rank_report.txt`, `exp1_small_per_dataset.csv`.
 
-## 4. Lần chạy đầu (v1) và cách dùng lại
+## 4. Lần chạy đầu (v1)
 
-Lần chạy đầu (2026-12-01, notebook `excelformer_repro_v1.ipynb`) dùng code chưa căn theo repo gốc: lr cố định,
-batch size theo số mẫu, head / LayerNorm / IAI / Feat-Mix / Hid-Mix khác, categorical có quantile transform,
-XGBoost chạy GPU. Kết quả ở `exp1_main_small.csv`.
-
-Khi chạy notebook mới, `migrate_v1()` (trong cell Load data) tự:
-- Chép dòng GBDT của **6 dataset không có cột categorical** sang `exp1_gbdt_small.csv` (input không đổi;
-  XGBoost v1 chạy GPU nên có thể lệch rất nhỏ so với CPU).
-- Đổi tên file cũ thành `v1_exp1_main_small.csv` để tham khảo. Dòng ExcelFormer v1 không dùng lại.
-
-Chỉ chạy notebook mới **sau khi** notebook v1 trên Colab đã dừng.
+Lần chạy đầu (2026-12-01) dùng code chưa căn theo repo gốc và dừng ở 449/630 lần chạy của Exp 1. Notebook và kết quả
+v1 đã xoá (2026-12-02); mọi thực nghiệm chạy lại từ đầu bằng 2 notebook mới. Khác biệt chính của v1 và mức lệch
+so với paper Table 14 đã ghi trong lịch sử trao đổi, không dùng cho báo cáo.
 
 ## 5. Thứ tự chạy và khối lượng
 
@@ -174,11 +166,11 @@ Chỉ chạy notebook mới **sau khi** notebook v1 trên Colab đã dừng.
 | 1 | GPU | Exp 1 — ExcelFormer + MLP + FTT | 450 + tune MLP/FTT | ~3–4 giờ |
 | 2 | GPU | Exp 2a | 540 | ~1–2 giờ |
 | 3 | GPU | Exp 2b | 900 | ~2–3 giờ |
-| song song | CPU | Exp 1 — GBDT | ~360 (12 dataset có categorical + phần còn thiếu) | vài giờ trên CPU |
+| song song | CPU (Mac) | Exp 1 — GBDT | 360 | ~2–4 giờ |
 | cuối | GPU | Exp 3 — rank report | — | < 1 phút |
 | — | cả hai | Exp 1 large | 105 | **tạm hoãn** |
 
-Ước lượng GPU dựa trên lần chạy v1; batch 512 làm số bước mỗi epoch ít hơn nên có thể nhanh hơn.
+Ước lượng GPU dựa trên lần chạy v1 và lần test trên T4 (ExcelFormer large ~1,7 s/epoch).
 
 ## 6. Khác biệt với paper (cần nêu khi viết báo cáo)
 - Ít dataset: 18/96 small (chọn tay, có thể bias), large tạm hoãn → so **thứ tự**, không so giá trị rank.

@@ -797,27 +797,6 @@ def run_grid(csv_name, datasets: dict, models: dict, seeds_for):
     return pd.read_csv(path)
 
 
-GBDT_LABELS = ["XGBoost (d)", "XGBoost (t)", "CatBoost (d)", "CatBoost (t)"]
-V1_CSV = "exp1_main_small.csv"  # results of the first (pre-alignment) run: GBDT + old ExcelFormer rows
-
-
-def migrate_v1(datasets):
-    """One-off: reuse GBDT rows of the first run for datasets without categorical columns (their inputs are
-    unchanged by the preprocessing fix; GBDT on CPU vs. GPU may differ slightly for XGBoost), then archive the
-    old CSV as v1_*.csv for reference. Datasets with categorical columns are re-run by the CPU notebook."""
-    old = os.path.join(RESULTS_DIR, V1_CSV)
-    if not os.path.exists(old):
-        return
-    df = pd.read_csv(old)
-    no_cat = {n for n, ds in datasets.items() if ds["splits"]["train"][1] is None}
-    keep = df[df.model.isin(GBDT_LABELS) & df.dataset.isin(no_cat)].dropna(subset=["test"])
-    new = os.path.join(RESULTS_DIR, "exp1_gbdt_small.csv")
-    if len(keep) and not os.path.exists(new):
-        keep.reindex(columns=CSV_COLUMNS).to_csv(new, index=False)
-    os.replace(old, os.path.join(RESULTS_DIR, "v1_" + V1_CSV))
-    print(f"migrated {len(keep)} GBDT rows ({sorted(set(keep.dataset))}); old CSV archived as v1_{V1_CSV}")
-
-
 def excel(**kw):
     return lambda P, seed: run_excelformer(P, ExcelCfg(**kw), seed)
 
@@ -842,7 +821,6 @@ if RUN_LARGE and LARGE_DATASETS:
 else:
     large = {}
 
-migrate_v1(small)
 
 # %% [markdown] cpu
 # ## Experiment 1 — main comparison, GBDT part (Table 1 / Table 2 style)
