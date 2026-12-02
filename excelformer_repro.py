@@ -69,9 +69,11 @@ SEEDS_SMALL = [0, 1, 2, 3, 4]
 SEEDS_LARGE = [0, 1, 2]
 GBDT_TUNE_TRIALS = 50          # paper: 500 for GBDTs (50 in its Table 7 timing); reduced for Colab
 EXCEL_MAX_EPOCHS = 500
-EXCEL_PATIENCE = 32            # paper Sec. 6.1
+EXCEL_PATIENCE = 200           # official run_default_config_excel.py default (the (d) runs); the paper's 32 is the
+                               # tuning patience (tune_*.py). Small sets fit in one batch -> 1 step / epoch, so 32 undertrains.
+DNN_PATIENCE = 32              # final MLP (t) / FTT (t) runs in Exp 1 (tuned models, paper Sec. 6.1)
 DNN_TUNE_TRIALS = 50           # MLP / FTT (Exp 1); paper: 50 iterations on small datasets
-DNN_TUNE_PATIENCE = 16         # shorter early stopping while tuning MLP / FTT; final runs use EXCEL_PATIENCE
+DNN_TUNE_PATIENCE = 16         # shorter early stopping while tuning MLP / FTT; final runs use DNN_PATIENCE
 
 # Small subset: includes the six datasets of Table 6, plus a spread of sizes / feature counts.
 SMALL_DATASETS = [
@@ -643,7 +645,7 @@ def _tuned_params(P: Prepared, kind):
 def run_dnn(P: Prepared, kind, seed):
     params, tune_s = _tuned_params(P, kind)
     arch, lr, wd = _dnn_from_params(kind, params)
-    r = train_dnn(P, kind, arch, lr, wd, seed, patience=EXCEL_PATIENCE)
+    r = train_dnn(P, kind, arch, lr, wd, seed, patience=DNN_PATIENCE)
     r["seconds"] += tune_s  # tuning cost is charged to the first run of each dataset
     return r
 

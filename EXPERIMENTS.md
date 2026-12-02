@@ -58,7 +58,11 @@ Không chạy cùng một thực nghiệm ở 2 phiên song song (CSV ghi nối 
 - **Batch size theo số feature**: ≤ 32 → 512, ≤ 100 → 128, ≤ 1000 → 32, còn lại 16
   (large dùng batch size của FT-Transformer: eye 128, california/house 256, higgs-small/jannis 512).
   Toàn bộ 18 dataset small có ≤ 32 feature nên batch = 512 (thường cả tập train là 1 batch).
-- Tối đa 500 epoch, early stopping patience 32 theo val (repo gốc mặc định 200, paper và `tune_only_mix.py` dùng 32).
+- Tối đa 500 epoch, early stopping **patience 200** theo val: mặc định của `run_default_config_excel.py`, script mà
+  `run_default_config.sh` dùng cho setting (d). Số 32 trong paper là patience lúc tune (`tune_only_mix.py`,
+  `tune_fully_after_mix_tune.py`). Dataset small vừa 1 batch ⇒ 1 bước gradient / epoch; với patience 32 ExcelFormer
+  dừng ở epoch ~60 (≈ 30 bước, ~2 giây), chưa train xong. Lần chạy đầu (patience 32) giữ ở `*_p32.csv`.
+  Exp 2b dùng cùng patience 200 cho cả backbone FTT.
 - Feat-Mix / Hid-Mix: mỗi mẫu một tỉ lệ r ~ Beta(0.5, 0.5), mask ngẫu nhiên từng phần tử; Hid-Mix nhãn trộn theo r.
   Mixup: một λ cho cả batch. Regression trộn target, classification trộn loss.
 
@@ -111,7 +115,7 @@ Hai mô hình DNN mà paper Table 1 dùng làm baseline.
 - FT-Transformer khớp `bin/ft_transformer.py` của repo gốc. Exp 2b dùng cùng lớp này nhưng với cấu hình mặc định
   (không tune) làm backbone của Table 5.
 - Tune: Optuna TPE, `DNN_TUNE_TRIALS` = 50 trial mỗi dataset như paper, trên val, một lần với seed 0
-  (patience 16 khi tune). Tham số tốt nhất lưu ở `dnn_params.json`, dùng lại cho cả 5 seed (patience 32).
+  (patience 16 khi tune). Tham số tốt nhất lưu ở `dnn_params.json`, dùng lại cho cả 5 seed (patience 32, `DNN_PATIENCE`).
 - Huấn luyện: AdamW, cùng batch size, số epoch tối đa và early stopping như ExcelFormer; lr cố định (không warm-up).
 - 18 × 5 × 2 = 180 trong 810 lần chạy của Exp 1. Thời gian tune cộng vào lần chạy seed 0 của mỗi dataset.
 
