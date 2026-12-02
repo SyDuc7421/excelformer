@@ -88,11 +88,48 @@ SMALL_DATASETS = [
     "[openml]cpu", "[openml]fruitfly", "[openml]yacht_hydrodynamics", "[openml]boston",
     "[openml]bodyfat", "[openml]no2", "[openml]pm10", "[openml]auto_price", "[openml]forest_fires",
 ]
+# 30 more small datasets drawn at random from the other 78 (15 binclass + 15 regression,
+# pandas .sample(15, random_state=0) per task) -> 48 datasets for Exp 1a. Exp 2a / 2b stay on the first 18.
+EXTRA_SMALL_DATASETS = [
+    "[UCI]Parkinson Dataset with replicated acoustic features",
+    "[UCI]Quality Assessment of Digital Colposcopies",
+    "[UCI]Z-Alizadeh Sani",
+    "[kaggle]Bigg Boss India",
+    "[kaggle]Horse Colic Dataset (with test file)",
+    "[kaggle]Store Data Performance",
+    "[kaggle]chronic kidney disease",
+    "[kaggle]fitbit dataset",
+    "[openml]AAPL_stock_price_2021_2022_2",
+    "[openml]DiabeticMellitus",
+    "[openml]Forest-Fire-Area",
+    "[openml]Indian-Liver-Patient-Patient-Records-KFolds-5folds",
+    "[openml]Pokmon-Legendary-Data",
+    "[openml]Swiss-banknote-conterfeit-detection",
+    "[openml]The-Estonia-Disaster-Passenger-List",
+    "[openml]analcatdata_lawsuit",
+    "[openml]cloud",
+    "[openml]cps_85_wages",
+    "[openml]disclosure_x_tampered",
+    "[openml]disclosure_z",
+    "[openml]fishcatch",
+    "[openml]lowbwt",
+    "[openml]lungcancer_shedden",
+    "[openml]pharynx",
+    "[openml]residential_building",
+    "[openml]rmftsa_ladata",
+    "[openml]strikes",
+    "[openml]tokyo1",
+    "[openml]visualizing_environmental",
+    "[openml]wisconsin",
+]
+SMALL_DATASETS_BASE = list(SMALL_DATASETS)
+SMALL_DATASETS = SMALL_DATASETS_BASE + EXTRA_SMALL_DATASETS
 LARGE_DATASETS = ["eye", "california", "house", "jannis", "higgs-small"]  # Table 7
 RUN_LARGE = False  # Exp 1 large is postponed; set True to load and run the 5 large datasets
 
 if QUICK:
     SMALL_DATASETS = SMALL_DATASETS[:2] + ["[openml]cpu"]
+    SMALL_DATASETS_BASE = SMALL_DATASETS
     LARGE_DATASETS = []
     SEEDS_SMALL = [0]
     GBDT_TUNE_TRIALS = 2
@@ -671,7 +708,10 @@ def _zero_or(trial, name, lo, hi, log=False):
     return trial.suggest_float(name, lo, hi, log=log)
 
 
-def _dnn_space(kind, trial):
+SAINT_MAX_ROW_DIM = 2304  # row attention works on d * (f + 1) dims; 64 * 36 = the largest of the first 18 datasets
+
+
+def _dnn_space(kind, trial, f=None):
     """Search spaces after Gorishniy et al. (2021); returns (architecture kwargs, lr, weight_decay)."""
     lr_hi = 1e-2 if kind in ("mlp", "dcn2") else 1e-3
     lr = trial.suggest_float("lr", 1e-5, lr_hi, log=True)
@@ -692,7 +732,8 @@ def _dnn_space(kind, trial):
                     attn_dropout=trial.suggest_float("attn_dropout", 0.0, 0.5),
                     res_dropout=_zero_or(trial, "res_dropout", 0.0, 0.2))
     elif kind == "saint":  # no published search space; around the official defaults (depth 6, d 32, 8 heads, 0.1)
-        arch = dict(depth=trial.suggest_int("depth", 1, 6), d=trial.suggest_categorical("d", [16, 32, 64]),
+        ds = [d for d in (16, 32, 64) if f is None or d * (f + 1) <= SAINT_MAX_ROW_DIM] or [16]
+        arch = dict(depth=trial.suggest_int("depth", 1, 6), d=trial.suggest_categorical("d", ds),
                     n_heads=8, attn_dropout=trial.suggest_float("attn_dropout", 0.0, 0.5),
                     ff_dropout=trial.suggest_float("ff_dropout", 0.0, 0.5))
     else:
@@ -783,7 +824,7 @@ def _tuned_params(P: Prepared, kind):
     t0 = time.time()
 
     def objective(trial):
-        arch, lr, wd = _dnn_space(kind, trial)
+        arch, lr, wd = _dnn_space(kind, trial, P.X["train"].shape[1])
         try:
             v = train_dnn(P, kind, arch, lr, wd, seed=0, patience=DNN_TUNE_PATIENCE)["val"]
         finally:
@@ -1196,7 +1237,8 @@ ABL_ARCH = {
     "+GLU": excel(spa=False, iai=False, glu=True),
     "+SPA+IAI+GLU (ExcelFormer)": excel(spa=True, iai=True, glu=True),
 }
-res_abl_arch = run_grid("exp2a_ablation_arch.csv", small, ABL_ARCH, lambda n: SEEDS_SMALL)
+small_base = {k: small[k] for k in SMALL_DATASETS_BASE if k in small}  # ablations: the first 18 datasets
+res_abl_arch = run_grid("exp2a_ablation_arch.csv", small_base, ABL_ARCH, lambda n: SEEDS_SMALL)
 
 # %% [markdown] gpu
 # ## Experiment 2b — data augmentation comparison (Table 5)
@@ -1210,7 +1252,7 @@ for mix, lab in [("none", "N/A"), ("mixup", "Mixup"), ("cutmix", "CutMix"),
                  ("feat_mix", "Feat-Mix"), ("hid_mix", "Hid-Mix")]:
     ABL_DA[f"FTT | {lab}"] = ftt_default(mix)
     ABL_DA[f"ExcelFormer | {lab}"] = excel(mix=mix)
-res_abl_da = run_grid("exp2b_ablation_da.csv", small, ABL_DA, lambda n: SEEDS_SMALL)
+res_abl_da = run_grid("exp2b_ablation_da.csv", small_base, ABL_DA, lambda n: SEEDS_SMALL)
 
 # %% [markdown] gpu
 # ## Experiment 3 — rank report vs. the paper
@@ -1287,10 +1329,16 @@ TABLE1_COLUMNS = ["ExcelFormer No-DA (t)", "ExcelFormer Feat-Mix (d)", "ExcelFor
 reports = {}
 reports["exp1_small_all"] = show("Exp 1a — small datasets, every model", res_main_small)
 _have = set(res_main_small.dropna(subset=["test"]).model)
-for col in [c for c in TABLE1_COLUMNS if c in _have]:  # Table 1: one ExcelFormer setting + the baselines
-    models = [m for m in TABLE1_BASELINES if m in _have] + [col]
-    reports[f"exp1a_{col}"] = show(f"Exp 1a — Table 1 column {col}", res_main_small, models,
-                                   paper_key=f"Table 1 {col}")
+_subsets = {"all": res_main_small,  # every dataset where all models finished (48 once the extra 30 are done)
+            "first18": res_main_small[res_main_small.dataset.isin(SMALL_DATASETS_BASE)],
+            "extra30": res_main_small[res_main_small.dataset.isin(EXTRA_SMALL_DATASETS)]}
+for sub, df_sub in _subsets.items():
+    if df_sub.empty:
+        continue
+    for col in [c for c in TABLE1_COLUMNS if c in _have]:  # Table 1: one ExcelFormer setting + the baselines
+        models = [m for m in TABLE1_BASELINES if m in _have] + [col]
+        reports[f"exp1a_{sub}_{col}"] = show(f"Exp 1a ({sub}) — Table 1 column {col}", df_sub, models,
+                                             paper_key=f"Table 1 {col}")
 if res_main_large is not None:
     reports["exp1b_large"] = show("Exp 1b — Table 2, large datasets", res_main_large)
 if res_abl_arch is not None:

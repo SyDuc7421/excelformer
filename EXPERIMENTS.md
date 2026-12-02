@@ -290,6 +290,39 @@ So với paper Table 14 (cùng 18 dataset, chỉ 6 mô hình có trong cả hai)
 - CatBoost (t) mạnh hơn paper, XGBoost (t) yếu hơn (50 trial thay vì 500).
 - Startup Success: paper 0.994, ở đây ~0.84 với mọi mô hình; nghi do dữ liệu hoặc split khác.
 
+### Exp 1a — Table 1 (commit `500e96c`, chạy 2026-12-02)
+Thêm 6 mô hình: ExcelFormer No-DA (t), DCN v2 (t), AutoInt (t), SAINT (t), TransTab (d), XTab (d);
+540 lần chạy trên Colab T4 (~1,5 giờ), 0 lỗi. Các dòng khác lấy từ lần chạy patience 200 ở trên.
+Kết quả: `excelformer_results_exp1a/` (local) và `MyDrive/excelformer_repro/results_exp1a/` (Drive);
+tham số đã tune ở `dnn_params.json`.
+
+Rank theo từng cột Table 1 (mỗi cột = 1 bản ExcelFormer + 9 baseline), tái lập / paper:
+
+| Mô hình | No DA (t) | Feat-Mix (d) | Hid-Mix (d) |
+|---|---|---|---|
+| **ExcelFormer (bản của cột)** | **4.83** / 4.11 | **3.36** / 3.91 | **4.17** / 3.62 |
+| CatBoost (t) | 3.17 / 4.61 | 3.39 / 4.57 | 3.28 / 4.63 |
+| FTT (t) | 3.89 / 4.32 | 4.06 / 4.35 | 4.00 / 4.41 |
+| XGBoost (t) | 4.94 / 4.20 | 5.08 / 4.21 | 4.94 / 4.29 |
+| AutoInt (t) | 5.00 / 5.70 | 5.22 / 5.78 | 5.11 / 5.77 |
+| MLP (t) | 5.33 / 5.23 | 5.50 / 5.27 | 5.39 / 5.26 |
+| DCN v2 (t) | 5.89 / 6.01 | 6.00 / 5.96 | 6.00 / 5.99 |
+| SAINT (t) | 6.72 / 5.48 | 6.83 / 5.48 | 6.78 / 5.56 |
+| TransTab (d) | 7.28 / 6.78 | 7.44 / 6.80 | 7.28 / 6.82 |
+| XTab (d) | 7.94 / 8.56 | 8.11 / 8.68 | 8.06 / 8.67 |
+| Hạng của ExcelFormer | 3/10 (paper 1/10) | **1/10** (paper 1/10) | 3/10 (paper 1/10) |
+
+- Thứ tự các mô hình khớp paper khá tốt (cột No DA: Spearman ≈ 0.83, tính tay). Nhóm đầu: ExcelFormer, XGBoost,
+  FTT, CatBoost; nhóm cuối: DCN v2, SAINT, TransTab, XTab; XTab cuối bảng như paper ⇒ pipeline đáng tin.
+- **Feat-Mix (d) tái lập được kết luận chính**: ExcelFormer mặc định đứng đầu, thắng GBDT và DNN đã tune
+  (sát CatBoost (t)). No DA (t) và Hid-Mix (d): ExcelFormer hạng 3, sau CatBoost (t) và FTT (t).
+- CatBoost (t) mạnh hơn paper ở mọi cột (như Exp 1); XGBoost (t) yếu hơn (50 trial thay vì 500).
+- Tune không giúp ExcelFormer: rank trong cả 15 mô hình, No-DA (t) 7.92 so với No-DA (d) 7.75. Giả thuyết chưa
+  kiểm chứng: tune và chạy lại với patience 32 (như script của tác giả) làm dừng sớm trên dataset nhỏ (xem mục 1).
+- Rank trong cả 15 mô hình: CatBoost (d) 3.78, CatBoost (t) 5.06, ExcelFormer Feat-Mix (d) 5.31, Hid-Mix (d) 6.44,
+  FTT (t) 6.61, No-DA (d) 7.75, No-DA (t) 7.92, AutoInt (t) 8.00, XGBoost (t) 8.14, MLP (t) 8.72, XGBoost (d) 8.89,
+  DCN v2 (t) 9.44, SAINT (t) 10.56, TransTab (d) 11.17, XTab (d) 12.22.
+
 ### Exp 2a — Table 4 (không DA)
 | Biến thể | Rank tái lập | Rank paper |
 |---|---|---|
