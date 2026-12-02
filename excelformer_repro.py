@@ -240,7 +240,8 @@ def score(task, y_true, pred):
 class ExcelCfg:
     spa: bool = True
     iai: bool = True
-    glu: bool = True
+    glu: bool = True        # GLU feed-forward (Table 4 "GLU" column); off = vanilla Linear-ReLU-Linear FFN
+    glu_tokenizer: bool = True  # GLU embedding layer (Sec. 3.2); kept on in every Table 4 row
     mix: str = "none"  # none | feat_mix | hid_mix | mixup | cutmix
     n_layers: int = 3
     d: int = 256
@@ -334,7 +335,7 @@ class ExcelFormer(nn.Module):
         super().__init__()
         self.cfg = cfg
         self.d_hidden = cfg.d
-        self.tok = Tokenizer(f, cfg.d, cfg.glu)
+        self.tok = Tokenizer(f, cfg.d, cfg.glu_tokenizer)
         self.blocks = nn.ModuleList()
         for i in range(cfg.n_layers):
             self.blocks.append(nn.ModuleDict(dict(

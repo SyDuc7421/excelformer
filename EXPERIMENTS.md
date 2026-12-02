@@ -78,7 +78,7 @@ Không chạy cùng một thực nghiệm ở 2 phiên song song (CSV ghi nối 
 |---|---|---|
 | SPA | Feature quan trọng hơn không nhận thông tin từ feature kém quan trọng hơn | Attention đầy đủ |
 | IAI | W_q, W_k, W_v, FFN khởi tạo nhỏ (× 0.01) | Khởi tạo Kaiming thường |
-| GLU | Tokenizer và FFN dạng gated tanh | Tokenizer tuyến tính + ReLU MLP (kiểu FT-Transformer) |
+| GLU | FFN dạng gated tanh: Linear(d→2d), a·tanh(b) | FFN thường Linear(d→d) → ReLU → Linear(d→d) (cùng số tham số, paper Eq. 4). Tokenizer GLU giữ nguyên ở mọi dòng bảng 4, vì paper chỉ thay attention + FFN |
 | Feat-Mix | Trộn feature giữa 2 mẫu, nhãn trộn theo tổng importance của feature được giữ | — |
 | Hid-Mix | Trộn một phần chiều embedding giữa 2 mẫu | — |
 
