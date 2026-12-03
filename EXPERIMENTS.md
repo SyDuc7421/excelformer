@@ -62,7 +62,7 @@ Không chạy cùng một thực nghiệm ở 2 phiên song song (CSV ghi nối 
   `run_default_config.sh` dùng cho setting (d). Paper ghi "early stopping with a patience of 32 for ExcelFormer";
   trong repo, 32 chỉ xuất hiện ở script tune (`tune_only_mix.py`, `tune_fully_after_mix_tune.py`). Dataset small vừa 1 batch ⇒ 1 bước gradient / epoch; với patience 32 ExcelFormer
   dừng ở epoch ~60 (≈ 30 bước, ~2 giây), chưa train xong. Lần chạy đầu (patience 32) giữ ở `*_p32.csv`.
-  Exp 2b dùng cùng patience 200 cho cả backbone FTT.
+  Exp 2a / 2b dùng patience 32 như paper (`ABL_PATIENCE`), cho cả backbone FTT của Exp 2b.
 - Feat-Mix / Hid-Mix: mỗi mẫu một tỉ lệ r ~ Beta(0.5, 0.5), mask ngẫu nhiên từng phần tử; Hid-Mix nhãn trộn theo r.
   Mixup: một λ cho cả batch. Regression trộn target, classification trộn loss.
 
@@ -86,8 +86,8 @@ Không chạy cùng một thực nghiệm ở 2 phiên song song (CSV ghi nối 
 
 ### 3.0 Tổng quan: dataset, cấu hình, augmentation của từng thực nghiệm
 
-**Dataset:** mọi thực nghiệm đã chạy đều dùng **cùng 18 dataset small** (mục 1), cùng split cố định của tác giả,
-cùng 5 seed. Large (Exp 1b, Table 2) tạm hoãn.
+**Dataset:** Exp 1a, 2a, 2b dùng **cùng 48 dataset small** (18 chọn tay + 30 ngẫu nhiên), cùng split cố định của
+tác giả, cùng 5 seed (lần chạy cũ của Exp 2 dùng 18 dataset, giữ để so sánh). Large (Exp 1b, Table 2) tạm hoãn.
 
 **(d) và (t) là nói về siêu tham số, không phải dataset:**
 - `(d)` = cấu hình mặc định, không tune: mọi biến thể ExcelFormer, XGBoost (d), CatBoost (d), backbone FTT của Exp 2b.
@@ -113,8 +113,8 @@ cùng 5 seed. Large (Exp 1b, Table 2) tạm hoãn.
 |---|---|---|---|---|---|
 | Exp 1a | 48 small (18 cũ + 30 ngẫu nhiên) | 15 (4 GBDT, 4 ExcelFormer, 7 DNN) | 5 | 3600 | `exp1_gbdt_small.csv`, `exp1_nn_small.csv` |
 | Exp 1b | 5 large | 8 | 3 | 120 | tạm hoãn |
-| Exp 2a | 18 small | 6 biến thể ExcelFormer | 5 | 540 | `exp2a_ablation_arch.csv` |
-| Exp 2b | 18 small | 2 backbone × 5 DA | 5 | 900 | `exp2b_ablation_da.csv` |
+| Exp 2a | 48 small, patience 32 | 6 biến thể ExcelFormer | 5 | 1440 | `exp2a_ablation_arch.csv` |
+| Exp 2b | 48 small, patience 32 | 2 backbone × 5 DA | 5 | 2400 | `exp2b_ablation_da.csv` |
 | Exp 3 | — | rank từ CSV trên | — | — | `rank_report.txt` |
 
 ### Exp 1a — Table 1 (18 dataset small)
@@ -187,8 +187,8 @@ Feat-Mix (d) 6.62, Hid-Mix (d) 4.76, XGBoost (t) 4.29, CatBoost (t) 6.24, FTT (t
 
 - FT-Transformer khớp `bin/ft_transformer.py` của repo gốc. Exp 2b dùng cùng lớp này nhưng với cấu hình mặc định
   (không tune) làm backbone của Table 5.
-- Lệch nhỏ so với rtdl (đã chạy, giữ nguyên): MLP dùng một độ rộng chung cho mọi layer (rtdl cho mỗi layer một độ
-  rộng 1–512); dropout và wd không có lựa chọn 0.
+- Lệch so với rtdl (đã chạy, giữ nguyên, chi tiết ở mục 6): độ rộng layer và dropout / wd của MLP, residual
+  dropout của FTT, patience lần chạy cuối (32 thay vì 16).
 - Huấn luyện: AdamW, cùng batch size, số epoch tối đa như ExcelFormer; lr cố định (không warm-up).
 
 ### Exp 2a — Ablation kiến trúc (Table 4, không augmentation) — GPU
@@ -201,7 +201,8 @@ Feat-Mix (d) 6.62, Hid-Mix (d) 4.76, XGBoost (t) 4.29, CatBoost (t) 6.24, FTT (t
 | +SPA+IAI | 2.45 |
 | +SPA+IAI+GLU (ExcelFormer) | 2.31 |
 
-18 × 5 × 6 = **540 lần chạy** → `exp2a_ablation_arch.csv`.
+Theo paper: cột "GLU" bật/tắt cả FFN GLU lẫn embedding GLU (mục 3.2), nên dòng không GLU dùng embedding tuyến
+tính + FFN vanilla; patience 32 (`ABL_PATIENCE`). 48 × 5 × 6 = **1440 lần chạy** → `exp2a_ablation_arch.csv`.
 
 ### Exp 2b — So sánh augmentation (Table 5) — GPU
 | Augmentation | Rank paper (FTT) | Rank paper (ExcelFormer) |
@@ -219,7 +220,7 @@ Backbone như paper:
 - ExcelFormer với cấu hình mặc định.
 
 Rank tính riêng cho từng backbone. CutMix = Feat-Mix với importance đều (repo gốc không có CutMix).
-18 × 5 × 10 = **900 lần chạy** → `exp2b_ablation_da.csv`.
+Patience 32 (`ABL_PATIENCE`) cho cả 2 backbone. 48 × 5 × 10 = **2400 lần chạy** → `exp2b_ablation_da.csv`.
 
 ### Exp 3 — Báo cáo rank (không train) — GPU
 1. Gộp CSV của 2 notebook.
@@ -245,12 +246,13 @@ so với paper Table 14 đã ghi trong lịch sử trao đổi, không dùng cho
 | 4 | GPU | Exp 1a — No-DA (t), DCN v2, AutoInt, SAINT, TransTab, XTab | 540 + tune 4 mô hình | ~3–5 giờ |
 | 5 | GPU + CPU | Exp 1a — 30 dataset thêm (11 neural, 4 GBDT) | 1650 GPU + 600 CPU | ~6 giờ GPU, ~5 giờ CPU |
 | cuối | GPU | Exp 3 — rank report | — | < 1 phút |
-| — | cả hai | Exp 1 large | 105 | **tạm hoãn** |
+| 6 | GPU (T4 + L4) | Exp 2a + 2b — 48 dataset, patience 32 (2 session song song) | 900 + 2400 | ~1 giờ 2a, ~1,5 giờ 2b |
+| — | cả hai | Exp 1 large | 120 | **tạm hoãn** (đã thử 2026-12-03: ~10–15 giờ GPU, dừng ở 5/120) |
 
 Ước lượng GPU dựa trên lần chạy v1 và lần test trên T4 (ExcelFormer large ~1,7 s/epoch).
 
 ## 6. Khác biệt với paper (cần nêu khi viết báo cáo)
-- Ít dataset: 48/96 small ở Exp 1a (18 chọn tay + 30 ngẫu nhiên), 18 ở Exp 2; large tạm hoãn → so **thứ tự**, không so giá trị rank.
+- Ít dataset: 48/96 small ở Exp 1a, 2a, 2b (18 chọn tay + 30 ngẫu nhiên); large tạm hoãn → so **thứ tự**, không so giá trị rank.
 - GBDT tune 50 trial thay vì 500 → có lợi cho ExcelFormer.
 - Paper xếp hạng ~12 mô hình, ở đây 9.
 - Không chạy ExcelFormer (t) (Mix Tuned / Fully Tuned).
@@ -258,6 +260,19 @@ so với paper Table 14 đã ghi trong lịch sử trao đổi, không dùng cho
 - Seed 0–4 thay vì 42, 20, 31, 53, 64 của repo gốc.
 - Patience: paper ghi 32 cho ExcelFormer; repo `run_default_config_excel.py` dùng 200. Exp 1 dùng 200 (DA cần train lâu),
   Exp 2a paper-setting dùng 32 (xem mục 7).
+- **3 chỗ lệch ở các baseline DNN của Exp 1a** so với config gốc của rtdl (`output/*/{mlp,ft_transformer}/tuning/0.toml`
+  và `bin/tune.py`). Đã kiểm tra nhưng **không chạy lại**:
+  1. MLP (t): dùng một độ rộng chung d ∈ [64, 512] cho mọi layer. rtdl (`$mlp_d_layers` [1, 8, 1, 512]) tune riêng
+     `d_first`, `d_middle` (dùng chung cho các layer giữa), `d_last`, mỗi giá trị trong [1, 512]. Dropout và wd của
+     MLP không có lựa chọn 0. rtdl dùng `?uniform` / `?loguniform` (hoặc 0, hoặc lấy mẫu trong khoảng).
+  2. FTT (t): residual dropout lấy U[0, 0.2], không có lựa chọn 0. rtdl dùng `?uniform` (0 hoặc U[0, 0.2]).
+  3. Patience lần chạy cuối của 5 baseline đã tune (MLP, FTT, DCN v2, AutoInt, SAINT): `DNN_PATIENCE = 32`, rtdl
+     dùng 16 (khi tune thì giống, đều là 16). Paper chỉ ghi patience 32 cho ExcelFormer. Thêm nữa: số epoch tối đa
+     là 500, rtdl không giới hạn.
+  - **Phạm vi ảnh hưởng:** điểm của ExcelFormer không đổi, vì code ExcelFormer không đi qua phần này. Exp 2a và 2b
+    cũng không bị ảnh hưởng (backbone FTT của Exp 2b dùng cấu hình mặc định cố định và `ABL_PATIENCE`). Chỉ rank
+    trong Table 1 có thể xê dịch nhẹ, vì rank là tương đối so với baseline. FTT (t) (4.38) đứng gần ExcelFormer
+    nhất. Feat-Mix (d) (3.67) cách vị trí thứ hai (CatBoost (t), 3.99) đủ xa.
 
 ## 7. Kết quả (patience 200, commit `e27558c`, 18 dataset small × 5 seed)
 
@@ -447,3 +462,44 @@ Kết luận:
 
 - Kết luận chính tái lập được: Feat-Mix và Hid-Mix tốt hơn N/A và Mixup trên cả 2 backbone.
 - Khác paper: CutMix đứng cuối (paper hạng 3), Hid-Mix yếu hơn paper một chút.
+
+### Exp 2a + 2b — 48 dataset, thiết lập paper (chạy 2026-12-03, 0 lỗi)
+Patience 32; Exp 2a tắt GLU embedding ở dòng không GLU. Exp 2a trên T4 (exf9; 540 dòng của 18 dataset cũ lấy từ
+lần chạy paper-setting, cùng cấu hình), Exp 2b trên L4 (exf8). CSV: `excelformer_results_2_48/`.
+Rank test (thấp = tốt); cột 18 / 30 = 18 dataset cũ / 30 dataset thêm.
+
+**Exp 2a — Table 4**
+
+| Biến thể | 48 | std | 18 | 30 | Binclass | Regression | Val | Paper |
+|---|---|---|---|---|---|---|---|---|
+| +SPA | **2.94** | 1.49 | 3.53 | **2.58** | 3.08 | **2.79** | 3.65 | 3.73 |
+| +SPA+IAI+GLU (ExcelFormer) | 3.44 | 1.80 | 3.89 | 3.17 | 3.25 | 3.62 | **3.00** | 2.31 |
+| +SPA+IAI | 3.51 | 1.62 | **2.78** | 3.95 | 3.85 | 3.17 | 3.27 | 2.45 |
+| baseline | 3.57 | 1.77 | 3.39 | 3.68 | 3.77 | 3.38 | 3.36 | 4.31 |
+| +IAI | 3.58 | 1.49 | 3.56 | 3.60 | 3.58 | 3.58 | 3.48 | 3.87 |
+| +GLU | 3.96 | 1.96 | 3.86 | 4.02 | 3.46 | 4.46 | 4.24 | 3.71 |
+
+- Spearman vs paper: 48 dataset +0.31; 18 cũ −0.37; 30 thêm −0.03.
+- Wilcoxon (48): +SPA > baseline 31/48 (p=0.05, duy nhất có ý nghĩa); +GLU > baseline 20/48 (p=0.09, GLU kém hơn);
+  full > baseline 25/48 (p=0.31); +SPA+IAI > baseline 25/48 (p=0.51); full > +SPA+IAI 23/48 (p=0.97).
+- **Không tái lập được Table 4.** Chỉ SPA có lợi rõ. IAI không ổn định (+SPA+IAI tốt nhất trên 18 cũ, gần cuối
+  trên 30 thêm). GLU riêng vẫn kém nhất, nhất là regression. Full ExcelFormer hạng 2, tốt nhất trên val.
+- Không DA thì khác biệt kiến trúc gần như nằm trong nhiễu (std rank 1.5–2.0).
+
+**Exp 2b — Table 5** (rank riêng từng backbone)
+
+| DA | FTT 48 | FTT 18 / 30 | FTT paper | ExcelFormer 48 | ExcelFormer 18 / 30 | ExcelFormer paper |
+|---|---|---|---|---|---|---|
+| N/A | 3.35 | 3.11 / 3.50 | 3.28 | 3.23 | 3.39 / 3.13 | 3.68 |
+| Mixup | 2.91 | 2.78 / 2.98 | 3.80 | 3.06 | 3.33 / 2.90 | 3.46 |
+| CutMix | 2.98 | 3.08 / 2.92 | 2.91 | 3.07 | 3.03 / 3.10 | 2.88 |
+| Feat-Mix | 2.89 | 2.78 / 2.95 | 2.50 | **2.70** | **2.53** / 2.80 | 2.38 |
+| Hid-Mix | **2.88** | 3.25 / 2.65 | 2.24 | 2.94 | 2.72 / 3.07 | 2.36 |
+
+- Spearman vs paper: FTT 0.7 (18 cũ −0.46, 30 thêm 0.8); ExcelFormer 0.8 (18 cũ 0.9, 30 thêm 0.5).
+- ExcelFormer: Feat-Mix > Hid-Mix > Mixup ≈ CutMix > N/A — **cùng thứ tự với paper** (trừ Mixup/CutMix gần hoà).
+- FTT: Hid-Mix ≈ Feat-Mix ≈ Mixup ≈ CutMix (2.88–2.98) > N/A. Hid-Mix và Feat-Mix đứng đầu như paper, nhưng Mixup
+  không kém như paper (2.91 vs 3.80).
+- Wilcoxon: mọi DA so với N/A chưa có ý nghĩa (tốt nhất FTT Feat-Mix 29/48, p=0.075; ExcelFormer Hid-Mix 29/48, p=0.55).
+- Kết luận: thứ tự Table 5 **tái lập được về hướng** (Feat-Mix / Hid-Mix tốt nhất, N/A kém nhất), chênh lệch nhỏ.
+  CutMix ở lần chạy cũ (patience 200, 18 dataset) đứng cuối, nay về giữa như paper.

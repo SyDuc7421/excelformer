@@ -71,6 +71,7 @@ GBDT_TUNE_TRIALS = 50          # paper: 500 for GBDTs (50 in its Table 7 timing)
 EXCEL_MAX_EPOCHS = 500
 EXCEL_PATIENCE = 200           # official run_default_config_excel.py default (the (d) runs); the paper's 32 is the
                                # tuning patience (tune_*.py). Small sets fit in one batch -> 1 step / epoch, so 32 undertrains.
+ABL_PATIENCE = 32              # Exp 2a / 2b: the paper's "patience of 32 for ExcelFormer" (Sec. 6.1)
 DNN_PATIENCE = 32              # final MLP (t) / FTT (t) runs in Exp 1 (tuned models, paper Sec. 6.1)
 DNN_TUNE_TRIALS = 50           # MLP / FTT (Exp 1); paper: 50 iterations on small datasets
 DNN_TUNE_PATIENCE = 16         # shorter early stopping while tuning MLP / FTT; final runs use DNN_PATIENCE
@@ -89,7 +90,7 @@ SMALL_DATASETS = [
     "[openml]bodyfat", "[openml]no2", "[openml]pm10", "[openml]auto_price", "[openml]forest_fires",
 ]
 # 30 more small datasets drawn at random from the other 78 (15 binclass + 15 regression,
-# pandas .sample(15, random_state=0) per task) -> 48 datasets for Exp 1a. Exp 2a / 2b stay on the first 18.
+# pandas .sample(15, random_state=0) per task) -> 48 datasets for Exp 1a, 2a and 2b.
 EXTRA_SMALL_DATASETS = [
     "[UCI]Parkinson Dataset with replicated acoustic features",
     "[UCI]Quality Assessment of Digital Colposcopies",
@@ -285,7 +286,7 @@ class ExcelCfg:
     spa: bool = True
     iai: bool = True
     glu: bool = True        # GLU feed-forward (Table 4 "GLU" column); off = vanilla Linear-ReLU-Linear FFN
-    glu_tokenizer: bool = True  # GLU embedding layer (Sec. 3.2); kept on in every Table 4 row
+    glu_tokenizer: bool = True  # GLU embedding layer (Sec. 3.2); off = linear embedding (Table 4 rows without GLU)
     mix: str = "none"  # none | feat_mix | hid_mix | mixup | cutmix
     n_layers: int = 3
     d: int = 256
@@ -1034,10 +1035,11 @@ def run_transtab(P: Prepared, seed):
     return dict(val=best_val, test=best_test, epochs=epoch + 1, best_epoch=best_epoch, seconds=time.time() - t0)
 
 
-def ftt_default(mix):
+def ftt_default(mix, patience=None):
     """FT-Transformer with its default configuration and the given augmentation (Table 5 backbone)."""
+    patience = EXCEL_PATIENCE if patience is None else patience
     return lambda P, seed: train_dnn(P, "ftt", FTT_DEFAULT["arch"], FTT_DEFAULT["lr"], FTT_DEFAULT["wd"], seed,
-                                     patience=EXCEL_PATIENCE, mix=mix)
+                                     patience=patience, mix=mix)
 
 
 # %% [markdown] cpu
@@ -1148,8 +1150,8 @@ def run_grid(csv_name, datasets: dict, models: dict, seeds_for):
     return pd.read_csv(path)
 
 
-def excel(**kw):
-    return lambda P, seed: run_excelformer(P, ExcelCfg(**kw), seed)
+def excel(patience=None, **kw):
+    return lambda P, seed: run_excelformer(P, ExcelCfg(**kw), seed, patience=patience)
 
 
 def gbdt(kind, tuned):
@@ -1228,17 +1230,23 @@ res_nn_large = run_grid("exp1_nn_large.csv", large, LARGE_NN_MODELS, lambda n: S
 # %% [markdown] gpu
 # ## Experiment 2a — architecture ablation (Table 4, no data augmentation)
 
+# Paper setting: the "GLU" column switches both the GLU FFN and the GLU embedding layer (Sec. 3.2), so rows
+# without GLU use a linear embedding and a vanilla FFN; early stopping patience 32. All 48 small datasets.
+
 # %% gpu
+def abl(spa, iai, glu):
+    return excel(patience=ABL_PATIENCE, spa=spa, iai=iai, glu=glu, glu_tokenizer=glu)
+
+
 ABL_ARCH = {
-    "baseline": excel(spa=False, iai=False, glu=False),
-    "+IAI": excel(spa=False, iai=True, glu=False),
-    "+SPA": excel(spa=True, iai=False, glu=False),
-    "+SPA+IAI": excel(spa=True, iai=True, glu=False),
-    "+GLU": excel(spa=False, iai=False, glu=True),
-    "+SPA+IAI+GLU (ExcelFormer)": excel(spa=True, iai=True, glu=True),
+    "baseline": abl(False, False, False),
+    "+IAI": abl(False, True, False),
+    "+SPA": abl(True, False, False),
+    "+SPA+IAI": abl(True, True, False),
+    "+GLU": abl(False, False, True),
+    "+SPA+IAI+GLU (ExcelFormer)": abl(True, True, True),
 }
-small_base = {k: small[k] for k in SMALL_DATASETS_BASE if k in small}  # ablations: the first 18 datasets
-res_abl_arch = run_grid("exp2a_ablation_arch.csv", small_base, ABL_ARCH, lambda n: SEEDS_SMALL)
+res_abl_arch = run_grid("exp2a_ablation_arch.csv", small, ABL_ARCH, lambda n: SEEDS_SMALL)
 
 # %% [markdown] gpu
 # ## Experiment 2b — data augmentation comparison (Table 5)
@@ -1250,9 +1258,9 @@ res_abl_arch = run_grid("exp2a_ablation_arch.csv", small_base, ABL_ARCH, lambda 
 ABL_DA = {}
 for mix, lab in [("none", "N/A"), ("mixup", "Mixup"), ("cutmix", "CutMix"),
                  ("feat_mix", "Feat-Mix"), ("hid_mix", "Hid-Mix")]:
-    ABL_DA[f"FTT | {lab}"] = ftt_default(mix)
-    ABL_DA[f"ExcelFormer | {lab}"] = excel(mix=mix)
-res_abl_da = run_grid("exp2b_ablation_da.csv", small_base, ABL_DA, lambda n: SEEDS_SMALL)
+    ABL_DA[f"FTT | {lab}"] = ftt_default(mix, patience=ABL_PATIENCE)
+    ABL_DA[f"ExcelFormer | {lab}"] = excel(patience=ABL_PATIENCE, mix=mix)
+res_abl_da = run_grid("exp2b_ablation_da.csv", small, ABL_DA, lambda n: SEEDS_SMALL)
 
 # %% [markdown] gpu
 # ## Experiment 3 — rank report vs. the paper
