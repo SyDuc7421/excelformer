@@ -1,0 +1,118 @@
+=== Exp 1a (all) — Table 1 column ExcelFormer No-DA (t) ===
+                       rank_mean  rank_std  n_datasets paper_rank
+model                                                            
+CatBoost (t)                3.82      2.90          48       4.61
+FTT (t)                     4.38      2.14          48       4.32
+XGBoost (t)                 4.62      2.82          48       4.20
+ExcelFormer No-DA (t)       4.89      2.63          48       4.11
+MLP (t)                     5.06      2.63          48       5.23
+AutoInt (t)                 5.44      2.37          48       5.70
+DCN v2 (t)                  5.62      3.05          48       6.01
+SAINT (t)                   6.16      2.71          48       5.48
+TransTab (d)                7.27      2.61          48       6.78
+XTab (d)                    7.74      2.39          48       8.56
+=== Exp 1a (all) — Table 1 column ExcelFormer Feat-Mix (d) ===
+                          rank_mean  rank_std  n_datasets paper_rank
+model                                                               
+ExcelFormer Feat-Mix (d)       3.67      2.26          48       3.91
+CatBoost (t)                   3.99      2.84          48       4.57
+FTT (t)                        4.58      2.28          48       4.35
+XGBoost (t)                    4.71      2.79          48       4.21
+MLP (t)                        5.20      2.56          48       5.27
+AutoInt (t)                    5.62      2.22          48       5.78
+DCN v2 (t)                     5.67      3.07          48       5.96
+SAINT (t)                      6.32      2.69          48       5.48
+TransTab (d)                   7.36      2.59          48       6.80
+XTab (d)                       7.88      2.34          48       8.68
+=== Exp 1a (all) — Table 1 column ExcelFormer Hid-Mix (d) ===
+                         rank_mean  rank_std  n_datasets paper_rank
+model                                                              
+CatBoost (t)                  3.89      2.94          48       4.63
+ExcelFormer Hid-Mix (d)       4.22      2.19          48       3.62
+FTT (t)                       4.50      2.17          48       4.41
+XGBoost (t)                   4.67      2.85          48       4.29
+MLP (t)                       5.09      2.59          48       5.26
+AutoInt (t)                   5.51      2.37          48       5.77
+DCN v2 (t)                    5.71      3.05          48       5.99
+SAINT (t)                     6.26      2.73          48       5.56
+TransTab (d)                  7.32      2.61          48       6.82
+XTab (d)                      7.83      2.42          48       8.67
+=== Exp 1a (first18) — Table 1 column ExcelFormer No-DA (t) ===
+                       rank_mean  rank_std  n_datasets paper_rank
+model                                                            
+CatBoost (t)                3.17      3.01          18       4.61
+FTT (t)                     3.89      2.30          18       4.32
+ExcelFormer No-DA (t)       4.83      2.55          18       4.11
+XGBoost (t)                 4.94      2.51          18       4.20
+AutoInt (t)                 5.00      1.68          18       5.70
+MLP (t)                     5.33      2.30          18       5.23
+DCN v2 (t)                  5.86      3.22          18       6.01
+SAINT (t)                   6.75      2.52          18       5.48
+TransTab (d)                7.28      2.91          18       6.78
+XTab (d)                    7.94      2.41          18       8.56
+=== Exp 1a (first18) — Table 1 column ExcelFormer Feat-Mix (d) ===
+                          rank_mean  rank_std  n_datasets paper_rank
+model                                                               
+CatBoost (t)                   3.39      3.01          18       4.57
+ExcelFormer Feat-Mix (d)       3.39      1.79          18       3.91
+FTT (t)                        4.06      2.48          18       4.35
+XGBoost (t)                    5.06      2.41          18       4.21
+AutoInt (t)                    5.22      1.66          18       5.78
+MLP (t)                        5.50      2.15          18       5.27
+DCN v2 (t)                     5.97      3.19          18       5.96
+SAINT (t)                      6.86      2.59          18       5.48
+TransTab (d)                   7.44      2.81          18       6.80
+XTab (d)                       8.11      2.35          18       8.68
+=== Exp 1a (first18) — Table 1 column ExcelFormer Hid-Mix (d) ===
+                         rank_mean  rank_std  n_datasets paper_rank
+model                                                              
+CatBoost (t)                  3.28      3.06          18       4.63
+FTT (t)                       4.00      2.28          18       4.41
+ExcelFormer Hid-Mix (d)       4.17      2.41          18       3.62
+XGBoost (t)                   4.94      2.48          18       4.29
+AutoInt (t)                   5.11      1.71          18       5.77
+MLP (t)                       5.39      2.12          18       5.26
+DCN v2 (t)                    5.97      3.19          18       5.99
+SAINT (t)                     6.81      2.57          18       5.56
+TransTab (d)                  7.28      2.93          18       6.82
+XTab (d)                      8.06      2.39          18       8.67
+=== Exp 1a (extra30) — Table 1 column ExcelFormer No-DA (t) ===
+                       rank_mean  rank_std  n_datasets paper_rank
+model                                                            
+CatBoost (t)                4.22      2.80          30       4.61
+XGBoost (t)                 4.43      3.01          30       4.20
+FTT (t)                     4.67      2.03          30       4.32
+MLP (t)                     4.90      2.83          30       5.23
+ExcelFormer No-DA (t)       4.92      2.72          30       4.11
+DCN v2 (t)                  5.48      2.99          30       6.01
+AutoInt (t)                 5.70      2.69          30       5.70
+SAINT (t)                   5.80      2.79          30       5.48
+TransTab (d)                7.27      2.47          30       6.78
+XTab (d)                    7.62      2.41          30       8.56
+=== Exp 1a (extra30) — Table 1 column ExcelFormer Feat-Mix (d) ===
+                          rank_mean  rank_std  n_datasets paper_rank
+model                                                               
+ExcelFormer Feat-Mix (d)       3.83      2.52          30       3.91
+CatBoost (t)                   4.35      2.71          30       4.57
+XGBoost (t)                    4.50      3.01          30       4.21
+FTT (t)                        4.90      2.13          30       4.35
+MLP (t)                        5.02      2.79          30       5.27
+DCN v2 (t)                     5.48      3.04          30       5.96
+AutoInt (t)                    5.87      2.49          30       5.78
+SAINT (t)                      6.00      2.74          30       5.48
+TransTab (d)                   7.32      2.50          30       6.80
+XTab (d)                       7.73      2.36          30       8.68
+=== Exp 1a (extra30) — Table 1 column ExcelFormer Hid-Mix (d) ===
+                         rank_mean  rank_std  n_datasets paper_rank
+model                                                              
+CatBoost (t)                  4.25      2.85          30       4.63
+ExcelFormer Hid-Mix (d)       4.25      2.10          30       3.62
+XGBoost (t)                   4.50      3.08          30       4.29
+FTT (t)                       4.80      2.08          30       4.41
+MLP (t)                       4.92      2.86          30       5.26
+DCN v2 (t)                    5.55      3.00          30       5.99
+AutoInt (t)                   5.75      2.69          30       5.77
+SAINT (t)                     5.93      2.81          30       5.56
+TransTab (d)                  7.35      2.45          30       6.82
+XTab (d)                      7.70      2.47          30       8.67
+=== Exp 2a — Table 4 ablation ===
