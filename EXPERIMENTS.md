@@ -59,8 +59,8 @@ Không chạy cùng một thực nghiệm ở 2 phiên song song (CSV ghi nối 
   (large dùng batch size của FT-Transformer: eye 128, california/house 256, higgs-small/jannis 512).
   Toàn bộ 18 dataset small có ≤ 32 feature nên batch = 512 (thường cả tập train là 1 batch).
 - Tối đa 500 epoch, early stopping **patience 200** theo val: mặc định của `run_default_config_excel.py`, script mà
-  `run_default_config.sh` dùng cho setting (d). Số 32 trong paper là patience lúc tune (`tune_only_mix.py`,
-  `tune_fully_after_mix_tune.py`). Dataset small vừa 1 batch ⇒ 1 bước gradient / epoch; với patience 32 ExcelFormer
+  `run_default_config.sh` dùng cho setting (d). Paper ghi "early stopping with a patience of 32 for ExcelFormer";
+  trong repo, 32 chỉ xuất hiện ở script tune (`tune_only_mix.py`, `tune_fully_after_mix_tune.py`). Dataset small vừa 1 batch ⇒ 1 bước gradient / epoch; với patience 32 ExcelFormer
   dừng ở epoch ~60 (≈ 30 bước, ~2 giây), chưa train xong. Lần chạy đầu (patience 32) giữ ở `*_p32.csv`.
   Exp 2b dùng cùng patience 200 cho cả backbone FTT.
 - Feat-Mix / Hid-Mix: mỗi mẫu một tỉ lệ r ~ Beta(0.5, 0.5), mask ngẫu nhiên từng phần tử; Hid-Mix nhãn trộn theo r.
@@ -111,7 +111,7 @@ cùng 5 seed. Large (Exp 1b, Table 2) tạm hoãn.
 
 | Thực nghiệm | Dataset | Mô hình | Seed | Lần chạy | CSV |
 |---|---|---|---|---|---|
-| Exp 1a | 18 small | 15 (4 GBDT, 4 ExcelFormer, 7 DNN) | 5 | 1350 | `exp1_gbdt_small.csv`, `exp1_nn_small.csv` |
+| Exp 1a | 48 small (18 cũ + 30 ngẫu nhiên) | 15 (4 GBDT, 4 ExcelFormer, 7 DNN) | 5 | 3600 | `exp1_gbdt_small.csv`, `exp1_nn_small.csv` |
 | Exp 1b | 5 large | 8 | 3 | 120 | tạm hoãn |
 | Exp 2a | 18 small | 6 biến thể ExcelFormer | 5 | 540 | `exp2a_ablation_arch.csv` |
 | Exp 2b | 18 small | 2 backbone × 5 DA | 5 | 900 | `exp2b_ablation_da.csv` |
@@ -243,18 +243,21 @@ so với paper Table 14 đã ghi trong lịch sử trao đổi, không dùng cho
 | 3 | GPU | Exp 2b | 900 | ~2–3 giờ |
 | song song | CPU (Mac) | Exp 1 — GBDT | 360 | ~2–4 giờ |
 | 4 | GPU | Exp 1a — No-DA (t), DCN v2, AutoInt, SAINT, TransTab, XTab | 540 + tune 4 mô hình | ~3–5 giờ |
+| 5 | GPU + CPU | Exp 1a — 30 dataset thêm (11 neural, 4 GBDT) | 1650 GPU + 600 CPU | ~6 giờ GPU, ~5 giờ CPU |
 | cuối | GPU | Exp 3 — rank report | — | < 1 phút |
 | — | cả hai | Exp 1 large | 105 | **tạm hoãn** |
 
 Ước lượng GPU dựa trên lần chạy v1 và lần test trên T4 (ExcelFormer large ~1,7 s/epoch).
 
 ## 6. Khác biệt với paper (cần nêu khi viết báo cáo)
-- Ít dataset: 18/96 small (chọn tay, có thể bias), large tạm hoãn → so **thứ tự**, không so giá trị rank.
+- Ít dataset: 48/96 small ở Exp 1a (18 chọn tay + 30 ngẫu nhiên), 18 ở Exp 2; large tạm hoãn → so **thứ tự**, không so giá trị rank.
 - GBDT tune 50 trial thay vì 500 → có lợi cho ExcelFormer.
 - Paper xếp hạng ~12 mô hình, ở đây 9.
 - Không chạy ExcelFormer (t) (Mix Tuned / Fully Tuned).
 - MLP/FTT tune một lần mỗi dataset (seed 0) thay vì mỗi seed.
 - Seed 0–4 thay vì 42, 20, 31, 53, 64 của repo gốc.
+- Patience: paper ghi 32 cho ExcelFormer; repo `run_default_config_excel.py` dùng 200. Exp 1 dùng 200 (DA cần train lâu),
+  Exp 2a paper-setting dùng 32 (xem mục 7).
 
 ## 7. Kết quả (patience 200, commit `e27558c`, 18 dataset small × 5 seed)
 
@@ -323,6 +326,59 @@ Rank theo từng cột Table 1 (mỗi cột = 1 bản ExcelFormer + 9 baseline),
   FTT (t) 6.61, No-DA (d) 7.75, No-DA (t) 7.92, AutoInt (t) 8.00, XGBoost (t) 8.14, MLP (t) 8.72, XGBoost (d) 8.89,
   DCN v2 (t) 9.44, SAINT (t) 10.56, TransTab (d) 11.17, XTab (d) 12.22.
 
+### Exp 1a — Table 1, 48 dataset (commit `43fdc06`, chạy 2026-12-02 → 12-03)
+Thêm 30 dataset small ngẫu nhiên (15 binclass + 15 regression, `random_state=0`, `EXTRA_SMALL_DATASETS`)
+vào 18 dataset cũ ⇒ 48 dataset. Chỉ chạy phần còn thiếu trên 30 dataset mới:
+- GPU (Colab T4): 11 mô hình neural × 30 dataset × 5 seed = 1650 lần chạy, 0 lỗi. Session mất kết nối một lần
+  ở 832/1650; tạo lại session, upload CSV, chạy tiếp (code bỏ qua dòng đã có).
+- CPU (Mac): 4 GBDT × 30 × 5 = 600 lần chạy, 0 lỗi. Lần đầu XGBoost lỗi do thiếu `libomp`
+  (`brew install libomp`); sau đó segfault vì import torch trước xgboost trên macOS ⇒ import xgboost trước.
+  136 dòng NaN của lần hỏng vẫn nằm trong `exp1_gbdt_small.csv`, bị bỏ khi xếp hạng.
+
+Kết quả: `excelformer_results_48/` (local) và `MyDrive/excelformer_repro/results_48/` (Drive).
+Bảng rank đầy đủ: `rank_table1_final.txt` (tính lại trên máy local với GBDT đủ 600 dòng;
+`rank_report.txt` tải từ Colab tính khi GBDT chưa xong, **không dùng**).
+
+Cách xếp hạng: mỗi cột = 1 bản ExcelFormer + 9 baseline giống nhau (10 mô hình). Trên mỗi dataset lấy trung bình
+5 seed, xếp hạng 1–10; rank của cột = trung bình hạng qua các dataset. Baseline chỉ chạy một lần, dùng chung
+cho 3 cột; rank của baseline đổi nhẹ giữa các cột vì bản ExcelFormer đứng cùng bảng khác nhau.
+
+Rank ExcelFormer (vị trí trong 10 mô hình) theo tập dataset:
+
+| Cột Table 1 | 48 dataset | 18 cũ | 30 mới | Paper (96) |
+|---|---|---|---|---|
+| No DA (t) | 4.89 (4/10) | 4.83 (3/10) | 4.92 (5/10) | 4.11 (1/10) |
+| Feat-Mix (d) | **3.67 (1/10)** | 3.39 (hoà 1/10) | **3.83 (1/10)** | 3.91 (1/10) |
+| Hid-Mix (d) | 4.22 (2/10) | 4.17 (3/10) | 4.25 (hoà 1/10) | 3.62 (1/10) |
+
+Rank đủ 10 mô hình trên 48 dataset, tái lập / paper:
+
+| Mô hình | No DA (t) | Feat-Mix (d) | Hid-Mix (d) |
+|---|---|---|---|
+| **ExcelFormer (bản của cột)** | **4.89** / 4.11 | **3.67** / 3.91 | **4.22** / 3.62 |
+| CatBoost (t) | 3.82 / 4.61 | 3.99 / 4.57 | 3.89 / 4.63 |
+| FTT (t) | 4.38 / 4.32 | 4.58 / 4.35 | 4.50 / 4.41 |
+| XGBoost (t) | 4.62 / 4.20 | 4.71 / 4.21 | 4.67 / 4.29 |
+| MLP (t) | 5.06 / 5.23 | 5.20 / 5.27 | 5.09 / 5.26 |
+| AutoInt (t) | 5.44 / 5.70 | 5.62 / 5.78 | 5.51 / 5.77 |
+| DCN v2 (t) | 5.62 / 6.01 | 5.67 / 5.96 | 5.71 / 5.99 |
+| SAINT (t) | 6.16 / 5.48 | 6.32 / 5.48 | 6.26 / 5.56 |
+| TransTab (d) | 7.27 / 6.78 | 7.36 / 6.80 | 7.32 / 6.82 |
+| XTab (d) | 7.74 / 8.56 | 7.88 / 8.68 | 7.83 / 8.67 |
+| Hạng của ExcelFormer | 4/10 (paper 1/10) | **1/10** (paper 1/10) | 2/10 (paper 1/10) |
+
+- **Feat-Mix (d) tái lập được kết luận chính**: đứng đầu trên 48 dataset (3.67, paper 3.91) và vẫn đứng đầu
+  trên riêng 30 dataset mới ⇒ kết quả không phụ thuộc 18 dataset chọn tay.
+- Hid-Mix (d): hạng 2, sau CatBoost (t) (4.22 so với 3.89); paper xếp hạng 1.
+- No DA (t): hạng 4, sau CatBoost, FTT, XGBoost; yếu hơn paper. Vẫn nghi patience 32 khi tune (xem Exp 1a 18 dataset).
+- Thứ tự baseline gần paper. CatBoost (t) mạnh hơn paper (3.8–4.0 so với 4.6); SAINT yếu hơn một chút;
+  TransTab, XTab cuối bảng như paper.
+- So với 18 dataset: thêm 30 dataset làm rank ổn định hơn và gần paper hơn (Feat-Mix từ hoà thành đứng đầu riêng,
+  XGBoost (t) từ 5.06 lên 4.71).
+- Rank trong cả 15 mô hình (48 dataset): CatBoost (d) 4.16, ExcelFormer Feat-Mix (d) 5.81, CatBoost (t) 6.34,
+  Hid-Mix (d) 6.78, No-DA (d) 7.20, FTT (t) 7.31, XGBoost (t) 7.47, XGBoost (d) 7.99, No-DA (t) 8.06, MLP (t) 8.20,
+  AutoInt (t) 8.72, DCN v2 (t) 9.06, SAINT (t) 9.75, TransTab (d) 11.27, XTab (d) 11.88.
+
 ### Exp 2a — Table 4 (không DA)
 | Biến thể | Rank tái lập | Rank paper |
 |---|---|---|
@@ -338,6 +394,47 @@ Rank theo từng cột Table 1 (mỗi cột = 1 bản ExcelFormer + 9 baseline),
 - ExcelFormer đầy đủ dừng sớm nhất trên binclass (best epoch trung bình 58, các biến thể khác 75–107):
   có vẻ overfit nhanh hơn trên dataset rất nhỏ (73–590 dòng train).
 - Giả thuyết chưa kiểm chứng: paper xếp hạng trên nhiều dataset hơn (có cả dataset lớn).
+
+#### Exp 2a — kiểm chứng (chạy 2026-12-03, Colab T4, 18 dataset × 5 seed, 0 lỗi)
+Paper ghi "early stopping with a patience of 32 for ExcelFormer"; không nói Table 4/5 dùng dataset nào.
+Code SPA / IAI / GLU đã đối chiếu `bin/excel_former.py` gốc: khớp (init_scale 0.01, `Linear(d, 2d)` + tanh-GLU).
+
+Rank test (thấp = tốt):
+
+| Thiết lập | baseline | +IAI | +SPA | +SPA+IAI | +GLU | full | Spearman vs paper |
+|---|---|---|---|---|---|---|---|
+| A: cũ (patience 200, GLU tokenizer bật mọi dòng) | 2.72 | 3.39 | 2.94 | 3.72 | 4.17 | 4.06 | −0.77 |
+| B: patience 32 (GLU tokenizer bật) | 3.28 | 3.44 | 2.67 | 3.33 | 4.28 | 4.00 | −0.49 |
+| C: patience 200, tắt GLU tokenizer ở 4 dòng không GLU | 3.39 | 3.28 | 3.14 | 2.69 | 4.22 | 4.28 | −0.20 |
+| **Paper-setting**: patience 32 + tắt GLU tokenizer (baseline vanilla) | 3.39 | 3.56 | 3.53 | **2.78** | 3.86 | 3.89 | −0.37 |
+| Paper | 4.31 | 3.87 | 3.73 | 2.45 | 3.71 | 2.31 | 1 |
+
+Paper-setting chi tiết (std rank 1.6–1.9):
+
+| Biến thể | Test | Val | Binclass | Regression | Paper |
+|---|---|---|---|---|---|
+| baseline | 3.39 | 3.56 | 3.78 | 3.00 | 4.31 |
+| +IAI | 3.56 | 3.11 | 3.33 | 3.78 | 3.87 |
+| +SPA | 3.53 | 4.11 | 3.94 | 3.11 | 3.73 |
+| +SPA+IAI | **2.78** | **2.33** | 3.22 | **2.33** | 2.45 |
+| +GLU | 3.86 | 4.50 | **2.94** | 4.78 | 3.71 |
+| full | 3.89 | 3.39 | 3.78 | 4.00 | 2.31 |
+
+Wilcoxon (test, 18 dataset): +SPA+IAI > baseline 9/18 (p=0.30); full > baseline 7/18 (p=1.0);
+full > +SPA+IAI 4/18 (p=0.09).
+
+Kết luận:
+- **Tái lập được phần SPA+IAI**: hạng 1 cả test và val, ghép tốt hơn từng cái riêng — đúng hướng paper. Chưa có ý nghĩa thống kê.
+- **Không tái lập được GLU**: binclass +GLU tốt nhất (khớp paper), regression +GLU / full kém nhất ⇒ lệch do regression.
+  Thêm GLU vào +SPA+IAI chỉ thắng 4/18 dataset.
+- Full ExcelFormer overfit val: val tốt hơn baseline nhưng test không; std seed cao nhất (0.030 vs 0.019).
+- GLU thắng 9/18 dataset, không tương quan n_train / n_feature; thua nặng Breast Cancer (−0.073), Heart failure, Campus.
+- Tắt GLU tokenizer cho baseline (đúng paper) cải thiện tương quan rõ nhất (−0.77 → −0.20 / −0.37).
+- Patience 32 vs 200 ở Exp 1 (18 dataset): DA cần train lâu — Feat-Mix (d) 4.94 vs 4.17, Hid-Mix (d) 5.11 vs 4.89
+  (p200 tốt hơn); No-DA (d) 5.67 vs 5.72 (p32 ngang/tốt hơn).
+- Giả thuyết chưa kiểm chứng: lệch regression do xử lý target (chuẩn hoá, loss) hoặc paper dùng tập dataset khác.
+- File: `excelformer_results_2c/exp2a_check.csv` (B, C), `excelformer_results_2p/exp2a_paper.csv`,
+  `excelformer_results_2p/exp2a_paper_table4.csv` (6 dòng paper-setting).
 
 ### Exp 2b — Table 5
 | DA | FTT (tái lập / paper) | ExcelFormer (tái lập / paper) |
