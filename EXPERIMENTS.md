@@ -366,21 +366,45 @@ Rank ExcelFormer (vị trí trong 10 mô hình) theo tập dataset:
 | Feat-Mix (d) | **3.67 (1/10)** | 3.39 (hoà 1/10) | **3.83 (1/10)** | 3.91 (1/10) |
 | Hid-Mix (d) | 4.22 (2/10) | 4.17 (3/10) | 4.25 (hoà 1/10) | 3.62 (1/10) |
 
-Rank đủ 10 mô hình trên 48 dataset, tái lập / paper:
+Table 1 theo bố cục của paper: hàng là mô hình, cột là setting của ExcelFormer, mỗi ô ghi rank trung bình ± std
+và (#vị trí trong 10 mô hình). Trong mỗi cột, hạng nhất in **đậm**, hạng nhì in *nghiêng* (paper dùng gạch chân).
 
-| Mô hình | No DA (t) | Feat-Mix (d) | Hid-Mix (d) |
+**Table 1 (tái lập): rank (↓) trên 48 dataset small, 5 seed**
+
+| ExcelFormer setting: | No DA (t) | Feat-Mix (d) | Hid-Mix (d) |
 |---|---|---|---|
-| **ExcelFormer (bản của cột)** | **4.89** / 4.11 | **3.67** / 3.91 | **4.22** / 3.62 |
-| CatBoost (t) | 3.82 / 4.61 | 3.99 / 4.57 | 3.89 / 4.63 |
-| FTT (t) | 4.38 / 4.32 | 4.58 / 4.35 | 4.50 / 4.41 |
-| XGBoost (t) | 4.62 / 4.20 | 4.71 / 4.21 | 4.67 / 4.29 |
-| MLP (t) | 5.06 / 5.23 | 5.20 / 5.27 | 5.09 / 5.26 |
-| AutoInt (t) | 5.44 / 5.70 | 5.62 / 5.78 | 5.51 / 5.77 |
-| DCN v2 (t) | 5.62 / 6.01 | 5.67 / 5.96 | 5.71 / 5.99 |
-| SAINT (t) | 6.16 / 5.48 | 6.32 / 5.48 | 6.26 / 5.56 |
-| TransTab (d) | 7.27 / 6.78 | 7.36 / 6.80 | 7.32 / 6.82 |
-| XTab (d) | 7.74 / 8.56 | 7.88 / 8.68 | 7.83 / 8.67 |
-| Hạng của ExcelFormer | 4/10 (paper 1/10) | **1/10** (paper 1/10) | 2/10 (paper 1/10) |
+| XGBoost (t) | 4.62 ± 2.82 (#3) | 4.71 ± 2.79 (#4) | 4.67 ± 2.85 (#4) |
+| CatBoost (t) | **3.82 ± 2.90 (#1)** | *3.99 ± 2.84 (#2)* | **3.89 ± 2.94 (#1)** |
+| FTT (t) | *4.38 ± 2.14 (#2)* | 4.58 ± 2.28 (#3) | 4.50 ± 2.17 (#3) |
+| MLP (t) | 5.06 ± 2.63 (#5) | 5.20 ± 2.56 (#5) | 5.09 ± 2.59 (#5) |
+| DCN v2 (t) | 5.62 ± 3.05 (#7) | 5.67 ± 3.07 (#7) | 5.71 ± 3.05 (#7) |
+| AutoInt (t) | 5.44 ± 2.37 (#6) | 5.62 ± 2.22 (#6) | 5.51 ± 2.37 (#6) |
+| SAINT (t) | 6.16 ± 2.71 (#8) | 6.32 ± 2.69 (#8) | 6.26 ± 2.73 (#8) |
+| TransTab (d) | 7.27 ± 2.61 (#9) | 7.36 ± 2.59 (#9) | 7.32 ± 2.61 (#9) |
+| XTab (d) | 7.74 ± 2.39 (#10) | 7.88 ± 2.34 (#10) | 7.83 ± 2.42 (#10) |
+| **ExcelFormer (ours)** | 4.89 ± 2.63 (#4) | **3.67 ± 2.26 (#1)** | *4.22 ± 2.19 (#2)* |
+
+**Table 1 (paper): rank (↓) trên 96 dataset small** (bỏ 2 cột Mix Tuned (t), Fully Tuned (t) vì không chạy)
+
+| ExcelFormer setting: | No DA (t) | Feat-Mix (d) | Hid-Mix (d) |
+|---|---|---|---|
+| XGBoost (t) | *4.20 ± 2.76 (#2)* | *4.21 ± 2.70 (#2)* | *4.29 ± 2.73 (#2)* |
+| CatBoost (t) | 4.61 ± 2.73 (#4) | 4.57 ± 2.69 (#4) | 4.63 ± 2.68 (#4) |
+| FTT (t) | 4.32 ± 2.36 (#3) | 4.35 ± 2.35 (#3) | 4.41 ± 2.25 (#3) |
+| MLP (t) | 5.23 ± 2.31 (#5) | 5.27 ± 2.34 (#5) | 5.26 ± 2.32 (#5) |
+| DCN v2 (t) | 6.01 ± 2.78 (#8) | 5.96 ± 2.75 (#8) | 5.99 ± 2.27 (#8) |
+| AutoInt (t) | 5.70 ± 2.61 (#7) | 5.78 ± 2.51 (#7) | 5.77 ± 2.56 (#7) |
+| SAINT (t) | 5.48 ± 2.59 (#6) | 5.48 ± 2.55 (#6) | 5.56 ± 2.56 (#6) |
+| TransTab (d) | 6.78 ± 2.52 (#9) | 6.80 ± 2.59 (#9) | 6.82 ± 2.57 (#9) |
+| XTab (d) | 8.56 ± 2.20 (#10) | 8.68 ± 2.19 (#10) | 8.67 ± 2.19 (#10) |
+| **ExcelFormer (ours)** | **4.11 ± 2.68 (#1)** | **3.91 ± 2.60 (#1)** | **3.62 ± 2.59 (#1)** |
+
+So sánh vị trí:
+- ExcelFormer: Feat-Mix (d) #1 (khớp paper), Hid-Mix (d) #2 sau CatBoost (t), No DA (t) #4; paper #1 ở cả 3 cột.
+- Hạng nhì: tái lập là CatBoost (t) hoặc FTT (t); paper luôn là XGBoost (t).
+- Phần dưới bảng gần giống paper: MLP #5, TransTab #9, XTab #10. SAINT tụt từ #6 xuống #8, kéo AutoInt và DCN v2
+  lên 1 bậc.
+- Std rank tái lập (2.1–3.1) tương đương paper (2.2–2.8).
 
 - **Feat-Mix (d) tái lập được kết luận chính**: đứng đầu trên 48 dataset (3.67, paper 3.91) và vẫn đứng đầu
   trên riêng 30 dataset mới ⇒ kết quả không phụ thuộc 18 dataset chọn tay.
