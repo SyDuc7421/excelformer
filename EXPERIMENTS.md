@@ -85,7 +85,7 @@ Không chạy cùng một thực nghiệm ở 2 phiên song song (CSV ghi nối 
 ### 3.0 Tổng quan: dataset, cấu hình, augmentation của từng thực nghiệm
 
 **Dataset:** Exp 1a, 2a, 2b dùng **cùng 48 dataset small**, cùng split cố định của tác giả, cùng 5 seed.
-Large (5 dataset, 3 seed): Exp 2a đã chạy; Exp 2b và Exp 1b (Table 2) đang chạy.
+Large (5 dataset, 3 seed): Exp 2a, Exp 2b đã chạy; Exp 1b (Table 2) đang chạy.
 
 **(d) và (t) là nói về siêu tham số, không phải dataset:**
 - `(d)` = cấu hình mặc định, không tune: mọi biến thể ExcelFormer, XGBoost (d), CatBoost (d), backbone FTT của Exp 2b.
@@ -110,11 +110,11 @@ Large (5 dataset, 3 seed): Exp 2a đã chạy; Exp 2b và Exp 1b (Table 2) đang
 | Thực nghiệm | Dataset | Mô hình | Seed | Lần chạy | CSV |
 |---|---|---|---|---|---|
 | Exp 1a | 48 small | 15 (4 GBDT, 4 ExcelFormer, 7 DNN) | 5 | 3600 | `exp1_gbdt_small.csv`, `exp1_nn_small.csv` |
-| Exp 1b | 5 large | 8 | 3 | 120 | đang chạy |
+| Exp 1b | 5 large | 10 | 3 | 150 | đang chạy |
 | Exp 2a | 48 small, patience 32 | 6 biến thể ExcelFormer | 5 | 1440 | `exp2a_ablation_arch.csv` |
 | Exp 2a large | 5 large, patience 32 | 6 biến thể ExcelFormer | 3 | 90 | `exp2a_ablation_arch_large.csv` |
 | Exp 2b | 48 small, patience 32 | 2 backbone × 5 DA | 5 | 2400 | `exp2b_ablation_da.csv` |
-| Exp 2b large | 5 large, patience 32 | 2 backbone × 5 DA | 3 | 150 | đang chạy |
+| Exp 2b large | 5 large, patience 32 | 2 backbone × 5 DA | 3 | 150 | xong |
 | Exp 3 | — | rank từ CSV trên | — | — | `rank_report.txt` |
 
 ### Exp 1a — Table 1 (48 dataset small)
@@ -178,7 +178,15 @@ FTT bản (d) và (t); ExcelFormer Feat-Mix (d), Hid-Mix (d), Mix Tuned (t), Ful
   dropout, lr, wd), trial đầu = kết quả Mix Tuned.
 - Cả hai: 50 trial, patience 32, tune một lần mỗi dataset (seed 0), param lưu `dnn_params.json`, trial lưu `optuna.db`
   (tune bị ngắt thì chạy tiếp từ trial dở).
-- Phần GPU chạy bằng `excelformer_exp1b.ipynb` (Colab/Kaggle, máy khác); GBDT chạy CPU Mac.
+- Chạy ở đâu (4/12):
+
+  | Phần | Dataset | Nơi chạy | Trạng thái |
+  |---|---|---|---|
+  | GBDT (4 model) | eye, california, house | CPU Mac | xong |
+  | GBDT | jannis | CPU Mac | còn CatBoost (t) seed 2 |
+  | GBDT | higgs-small | Colab CPU, 3 session (1 seed mỗi session) | đang chạy |
+  | GPU (6 model) | eye | Kaggle, `excelformer_exp1b.ipynb` | đang chạy |
+  | GPU | california, house, jannis, higgs-small | chưa chạy | chờ |
 
 CSV: `exp1_gbdt_large.csv`, `exp1_nn_large.csv`. Paper (21 dataset): XGBoost (d) 8.52, CatBoost (d) 7.52, FTT (d) 6.71,
 Feat-Mix (d) 6.62, Hid-Mix (d) 4.76, XGBoost (t) 4.29, CatBoost (t) 6.24, FTT (t) 5.19, Mix Tuned (t) 2.38,
@@ -249,7 +257,7 @@ so với paper Table 14 đã ghi trong lịch sử trao đổi, không dùng cho
 | Exp 1a — 4 GBDT, 48 dataset | CPU (Mac) | 960 | ~8 giờ |
 | Exp 2a + 2b — 48 dataset (2 session song song) | Colab T4 + L4 | 1440 + 2400 | ~1 giờ 2a, ~1,5 giờ 2b |
 | Exp 2a large (2 session song song) | Colab T4 + L4 | 90 | ~5 giờ |
-| Exp 2b large, Exp 1b | Colab + CPU (Mac) | 150 + 120 | đang chạy |
+| Exp 2b large, Exp 1b | Colab + CPU (Mac) + Kaggle | 150 + 150 | đang chạy |
 
 Kết quả cục bộ (không đưa lên git): `excelformer_results_48/` (Exp 1a, 2a, 2b trên 48 dataset; log; tham số đã tune),
 `excelformer_results_1b/`, `excelformer_results_2b_large/`. Các lần chạy cũ chỉ trên 18 dataset hoặc thiết lập
@@ -291,8 +299,8 @@ Kết quả của từng thực nghiệm nằm ở đâu. `results/` được đ
 | Exp 2a — Table 4, 48 small | xong | `exp2/exp2a_ablation_arch.csv` | `excelformer_results_48/` (log `run_2a48.log`, `progress_2a.log`) |
 | Exp 2b — Table 5, 48 small | xong | `exp2/exp2b_ablation_da.csv` | `excelformer_results_48/` (log `run_2b48.log`, `progress_2b.log`) |
 | Exp 2a — Table 4, 5 large | xong | `exp2/exp2a_ablation_arch_large.csv` | `excelformer_results_48/2a_large_runs/` (CSV tải về từ từng session Colab, `progress.log`) |
-| Exp 2b — Table 5, 5 large | đang chạy | — | `excelformer_results_2b_large/` (`exf15.csv`, `exf16.csv` tải về mỗi 5 phút, `progress.log`) |
-| Exp 1b — Table 2, 5 large | đang chạy | — | `excelformer_results_1b/` (`exp1_gbdt_large.csv` từ CPU Mac, `exp1_nn_large.csv` cho phần GPU) |
+| Exp 2b — Table 5, 5 large | xong | `exp2/exp2b_ablation_da_large.csv` | `excelformer_results_2b_large/` (`merged.csv` gộp từ các session Colab `exf*.csv`, `progress.log`) |
+| Exp 1b — Table 2, 5 large | đang chạy | — | `excelformer_results_1b/` (`exp1_gbdt_large.csv` từ CPU Mac, `higgs_gb*.csv` từ Colab CPU; `exp1_nn_large.csv` từ Kaggle) |
 
 Exp 3 (rank) không có thư mục riêng: bảng rank tính từ các CSV trên.
 
@@ -419,3 +427,26 @@ CSV: `results/exp2/exp2a_ablation_arch_large.csv`.
   phần lớn < 0.01), nên thứ tự trong từng dataset đáng tin hơn small.
 - Kết luận: chạy trên large làm SPA + IAI rõ hơn nhiều so với small (ủng hộ giả thuyết dataset small bị nhiễu và
   train quá ít bước), nhưng lệch về GLU vẫn còn ở cả small lẫn large.
+
+### Exp 2b — Table 5 trên 5 dataset large (chạy 2026-12-04, 0 lỗi)
+Thiết lập giống Exp 2b small (2 backbone FTT mặc định / ExcelFormer mặc định × 5 DA, patience 32), 3 seed, batch size
+theo FT-Transformer. 5 × 10 × 3 = 150 lần chạy trên Colab (T4 + L4, 6 session vì bị ngắt 2 lần; code bỏ qua dòng
+đã có). CSV: `results/exp2/exp2b_ablation_da_large.csv`. Rank riêng từng backbone, trung bình 3 seed mỗi dataset.
+
+| DA | FTT large | FTT val | FTT paper | ExcelFormer large | ExcelFormer val | ExcelFormer paper |
+|---|---|---|---|---|---|---|
+| N/A | 3.4 | 3.8 | 3.28 | 3.0 | 3.0 | 3.68 |
+| Mixup | 3.0 | 3.4 | 3.80 | 3.0 | 3.4 | 3.46 |
+| CutMix | 3.2 | 2.8 | 2.91 | 3.6 | 3.0 | 2.88 |
+| Feat-Mix | 3.0 | **2.4** | 2.50 | 3.4 | 3.2 | 2.38 |
+| Hid-Mix | **2.4** | 2.6 | 2.24 | **2.0** | **2.4** | 2.36 |
+
+- Spearman vs paper: FTT +0.56, ExcelFormer +0.15 (48 small: 0.7 / 0.8).
+- **Hid-Mix tốt nhất ở cả 2 backbone** (paper: Hid-Mix tốt nhất với FTT, gần hoà Feat-Mix với ExcelFormer).
+  ExcelFormer Hid-Mix thắng N/A 3/5 dataset (higgs-small, house, jannis).
+- **Feat-Mix không nổi bật trên large**: ExcelFormer Feat-Mix 3.4, thắng N/A chỉ 2/5 (california, higgs-small); trên
+  48 small Feat-Mix đứng đầu (2.70).
+- Mixup thắng rõ trên house (regression) nhưng kém nhất trên california và eye ở cả 2 backbone.
+- Chênh lệch test giữa các DA nhỏ (thường < 0.01 AUC/ACC, < 0.03 RMSE), std rank 1.1–1.9 trên 5 dataset: so hướng,
+  không so giá trị.
+- Kết luận: large ủng hộ Hid-Mix (giống paper), nhưng lợi thế của Feat-Mix ở paper không lặp lại trên 5 dataset này.
