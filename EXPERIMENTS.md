@@ -503,3 +503,30 @@ Rank test (thấp = tốt); cột 18 / 30 = 18 dataset cũ / 30 dataset thêm.
 - Wilcoxon: mọi DA so với N/A chưa có ý nghĩa (tốt nhất FTT Feat-Mix 29/48, p=0.075; ExcelFormer Hid-Mix 29/48, p=0.55).
 - Kết luận: thứ tự Table 5 **tái lập được về hướng** (Feat-Mix / Hid-Mix tốt nhất, N/A kém nhất), chênh lệch nhỏ.
   CutMix ở lần chạy cũ (patience 200, 18 dataset) đứng cuối, nay về giữa như paper.
+
+### Exp 2a — Table 4 trên 5 dataset large (chạy 2026-12-04, 0 lỗi)
+Paper không nói Table 4 dùng dataset small hay large, nên chạy thêm trên 5 dataset large (eye, california, house,
+jannis, higgs-small). Thiết lập giống Exp 2a small (patience 32, dòng không GLU tắt cả GLU embedding), 3 seed,
+batch size theo FT-Transformer. 5 × 6 × 3 = 90 lần chạy, Colab T4 + L4 song song. Hai session bị ngắt khoảng
+04:00 (còn 44/90 dòng đã lưu), chạy tiếp trên 2 session mới (code bỏ qua dòng đã có).
+CSV: `results/exp2/exp2a_ablation_arch_large.csv`.
+
+| Biến thể | Rank large | std | Val | Paper | Rank 48 small |
+|---|---|---|---|---|---|
+| +SPA+IAI | **1.6** | 0.55 | 2.6 | 2.45 | 3.51 |
+| +SPA | 2.4 | 1.34 | **2.2** | 3.73 | **2.94** |
+| +SPA+IAI+GLU (ExcelFormer) | 3.4 | 2.07 | 3.8 | **2.31** | 3.44 |
+| +IAI | 3.6 | 0.55 | 3.0 | 3.87 | 3.58 |
+| baseline | 4.2 | 1.30 | 3.8 | 4.31 | 3.57 |
+| +GLU | 5.8 | 0.45 | 5.6 | 3.71 | 3.96 |
+
+- Spearman vs paper: large +0.43 (48 small +0.31).
+- **SPA và IAI tái lập được trên large**: +SPA, +IAI đều thắng baseline 4/5 dataset; +SPA+IAI thắng baseline 5/5 và
+  đứng đầu (paper xếp thứ 2, sau full ExcelFormer). Baseline (4.2) và +IAI (3.6) gần đúng giá trị paper.
+- **GLU không tái lập được**: +GLU thua baseline 5/5 dataset, xếp cuối; thêm GLU vào +SPA+IAI chỉ thắng 1/5
+  (eye). Biến thể có GLU dừng sớm hơn (best epoch trung bình 38–39, các biến thể khác 52–59), có thể do hội tụ
+  nhanh rồi overfit, hoặc lr 1e-4 chưa hợp với GLU. Chưa kiểm chứng.
+- Chỉ 5 dataset nên rank dao động lớn; so hướng, không so giá trị. Nhiễu seed trên large nhỏ (std test ≤ 0.03,
+  phần lớn < 0.01), nên thứ tự trong từng dataset đáng tin hơn small.
+- Kết luận: chạy trên large làm SPA + IAI rõ hơn nhiều so với small (ủng hộ giả thuyết dataset small bị nhiễu và
+  train quá ít bước), nhưng lệch về GLU vẫn còn ở cả small lẫn large.
