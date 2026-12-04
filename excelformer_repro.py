@@ -814,6 +814,22 @@ def train_dnn(P: Prepared, kind, arch, lr, wd, seed, patience, mix="none", alpha
 DNN_PARAMS_PATH = os.path.join(RESULTS_DIR, "dnn_params.json")
 
 
+def _resumable_study(key, n_trials, enqueue=None):
+    """Optuna study stored in RESULTS_DIR/optuna.db: a tuning cut by a disconnect resumes at its next trial.
+    Returns (study, trials still to run)."""
+    import optuna
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+    study = optuna.create_study(direction="maximize", sampler=optuna.samplers.TPESampler(seed=0),
+                                study_name=key, load_if_exists=True,
+                                storage=f"sqlite:///{os.path.abspath(os.path.join(RESULTS_DIR, 'optuna.db'))}")
+    done = [t for t in study.trials if t.state == optuna.trial.TrialState.COMPLETE]
+    if enqueue and not study.trials:
+        study.enqueue_trial(enqueue)
+    if 0 < len(done) < n_trials:
+        print(f"resuming tuning {key}: {len(done)}/{n_trials} trials done")
+    return study, max(n_trials - len(done), 0)
+
+
 def _tuned_params(P: Prepared, kind):
     """Tune once per (dataset, model) and cache best params on Drive; returns (params, tuning seconds)."""
     cache = json.load(open(DNN_PARAMS_PATH)) if os.path.exists(DNN_PARAMS_PATH) else {}
@@ -833,8 +849,8 @@ def _tuned_params(P: Prepared, kind):
                 torch.cuda.empty_cache()
         return v if np.isfinite(v) else -1e9
 
-    study = optuna.create_study(direction="maximize", sampler=optuna.samplers.TPESampler(seed=0))
-    study.optimize(objective, n_trials=DNN_TUNE_TRIALS)
+    study, left = _resumable_study(key, DNN_TUNE_TRIALS)
+    study.optimize(objective, n_trials=left)
     cache = json.load(open(DNN_PARAMS_PATH)) if os.path.exists(DNN_PARAMS_PATH) else {}
     cache[key] = study.best_params
     with open(DNN_PARAMS_PATH, "w") as fh:
@@ -896,6 +912,70 @@ def run_excel_tuned(P: Prepared, seed):
         tune_s = time.time() - t0
     r = run_excelformer(P, _excel_space(optuna_fixed(cache[key])), seed, patience=EXCEL_TUNED_PATIENCE)
     r["seconds"] += tune_s
+    return r
+
+
+_MIX_NAMES = {"feat_mix": "feat_mix", "hidden_mix": "hid_mix", "none": "none"}
+
+
+def _excel_mix_space(trial):
+    """tune_only_mix.py: the model / training config stays at the default, only the mix is searched."""
+    return ExcelCfg(mix=_MIX_NAMES[trial.suggest_categorical("mix_type", ["feat_mix", "hidden_mix", "none"])],
+                    alpha=trial.suggest_float("beta", 0.1, 3.0))
+
+
+def _excel_fully_space(trial):
+    """tune_fully_after_mix_tune.py: Table 8 space (as `_excel_space`) plus the mix type and Beta parameter."""
+    cfg = _excel_space(trial)
+    cfg.mix = _MIX_NAMES[trial.suggest_categorical("mix_type", ["feat_mix", "hidden_mix", "none"])]
+    cfg.alpha = trial.suggest_float("beta", 0.1, 3.0)
+    return cfg
+
+
+def _excel_tune(P: Prepared, key, space, enqueue=None):
+    """Optuna (TPE) 50 trials on val (seed 0, patience 32), cached in dnn_params.json; returns (params, seconds)."""
+    cache = json.load(open(DNN_PARAMS_PATH)) if os.path.exists(DNN_PARAMS_PATH) else {}
+    if key in cache:
+        return cache[key], 0.0
+    import optuna
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+    t0 = time.time()
+
+    def objective(trial):
+        try:
+            v = run_excelformer(P, space(trial), 0, patience=EXCEL_TUNED_PATIENCE)["val"]
+        finally:
+            if DEVICE.type == "cuda":
+                torch.cuda.empty_cache()
+        return v if np.isfinite(v) else -1e9
+
+    study, left = _resumable_study(key, EXCEL_TUNE_TRIALS, enqueue)
+    study.optimize(objective, n_trials=left)
+    cache = json.load(open(DNN_PARAMS_PATH)) if os.path.exists(DNN_PARAMS_PATH) else {}
+    cache[key] = study.best_params
+    with open(DNN_PARAMS_PATH, "w") as fh:
+        json.dump(cache, fh, indent=1)
+    return study.best_params, time.time() - t0
+
+
+def run_excel_mix_tuned(P: Prepared, seed):
+    """ExcelFormer Mix Tuned (t), paper Table 2: tune_only_mix.py (mix type in {Feat-Mix, Hid-Mix, none},
+    Beta in [0.1, 3]; default architecture), 50 trials."""
+    params, tune_s = _excel_tune(P, f"excel_mix|{P.name}", _excel_mix_space)
+    r = run_excelformer(P, _excel_mix_space(optuna_fixed(params)), seed, patience=EXCEL_TUNED_PATIENCE)
+    r["seconds"] += tune_s
+    return r
+
+
+def run_excel_fully_tuned(P: Prepared, seed):
+    """ExcelFormer Fully Tuned (t), paper Table 2: tune_fully_after_mix_tune.py, 50 trials over architecture,
+    training and mix, starting from the default architecture with the Mix Tuned mix (its first trial)."""
+    mix, tune_s = _excel_tune(P, f"excel_mix|{P.name}", _excel_mix_space)  # cached when Mix Tuned ran first
+    start = dict(residual_dropout=0.0, n_layers=3, n_heads_exp=5, d_token_exp=8, lr=1e-4, use_wd=False,
+                 beta=mix["beta"], mix_type=mix["mix_type"])
+    params, s = _excel_tune(P, f"excel_fully|{P.name}", _excel_fully_space, enqueue=start)
+    r = run_excelformer(P, _excel_fully_space(optuna_fixed(params)), seed, patience=EXCEL_TUNED_PATIENCE)
+    r["seconds"] += tune_s + s
     return r
 
 
@@ -1214,9 +1294,10 @@ NN_MODELS = {
 res_nn_small = run_grid("exp1_nn_small.csv", small, NN_MODELS, lambda n: SEEDS_SMALL)
 
 # %% [markdown] gpu
-# ## Experiment 1b — Table 2 (large datasets), neural part (postponed, `RUN_LARGE`)
-# Table 2 models: XGBoost / CatBoost / FTT with default and tuned hyperparameters, ExcelFormer Feat-Mix (d) and
-# Hid-Mix (d). ExcelFormer Mix Tuned / Fully Tuned are not run.
+# ## Experiment 1b — Table 2 (large datasets), neural part (`RUN_LARGE`)
+# Table 2 models: XGBoost / CatBoost / FTT with default and tuned hyperparameters, ExcelFormer Feat-Mix (d),
+# Hid-Mix (d), Mix Tuned (t) and Fully Tuned (t) (official tune_only_mix.py / tune_fully_after_mix_tune.py,
+# 50 trials each, tuned once per dataset with seed 0; Fully Tuned starts from the Mix Tuned result).
 
 # %% gpu
 LARGE_NN_MODELS = {
@@ -1224,6 +1305,8 @@ LARGE_NN_MODELS = {
     "ExcelFormer Hid-Mix (d)": excel(mix="hid_mix"),
     "FTT (d)": ftt_default("none"),
     "FTT (t)": dnn("ftt"),
+    "ExcelFormer Mix Tuned (t)": run_excel_mix_tuned,
+    "ExcelFormer Fully Tuned (t)": run_excel_fully_tuned,
 }
 res_nn_large = run_grid("exp1_nn_large.csv", large, LARGE_NN_MODELS, lambda n: SEEDS_LARGE) if large else None
 

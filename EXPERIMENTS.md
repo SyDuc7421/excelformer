@@ -5,9 +5,10 @@
 | File | Vai trò |
 |---|---|
 | `excelformer_repro.py` | **Nguồn duy nhất** của code thực nghiệm. Cell đánh dấu `# %%`, gắn tag `cpu` / `gpu` |
-| `build_notebooks.py` | Sinh 2 notebook từ `excelformer_repro.py`: `python build_notebooks.py` |
+| `build_notebooks.py` | Sinh 3 notebook từ `excelformer_repro.py`: `python build_notebooks.py` |
 | `excelformer_cpu.ipynb` | Notebook **CPU**: GBDT (XGBoost, CatBoost) cho Exp 1 |
 | `excelformer_gpu.ipynb` | Notebook **GPU** (Colab T4): Exp 1 phần neural (ExcelFormer, MLP, FT-Transformer), Exp 2a, 2b, rank report (Exp 3) |
+| `excelformer_exp1b.ipynb` | Notebook riêng cho **Exp 1b** (Table 2, 5 dataset large), chạy độc lập trên Colab hoặc Kaggle; chọn `DATASETS_1B`, `PARTS` (`nn`, `gbdt`); ra `exp1_nn_large.csv`, `exp1_gbdt_large.csv`, `dnn_params.json` |
 | `bin/`, `lib/`, `run_*.py`, `tune_*.py`, `run_experiment/` | Repo gốc của tác giả (github.com/whatashot/excelformer, commit `17f7052`), chỉ để đối chiếu |
 
 Sửa code thì sửa `excelformer_repro.py` rồi chạy lại `build_notebooks.py`, không sửa trực tiếp file `.ipynb`.
@@ -91,7 +92,7 @@ Large (5 dataset, 3 seed): Exp 2a đã chạy; Exp 2b và Exp 1b (Table 2) đang
 - `(t)` = tune bằng Optuna trên val: XGBoost (t), CatBoost (t), MLP (t), FTT (t), DCN v2 (t), AutoInt (t),
   SAINT (t), ExcelFormer No-DA (t).
 - TransTab (d), XTab (d): mô hình pretrained, cấu hình mặc định, fine-tune trên từng dataset.
-- Không chạy ExcelFormer Mix Tuned / Fully Tuned.
+- ExcelFormer Mix Tuned / Fully Tuned: không chạy ở Exp 1a (Table 1); chỉ chạy ở Exp 1b (Table 2).
 
 **Data augmentation (DA) chỉ áp cho mô hình neural, và chỉ ở những dòng ghi rõ tên DA:**
 
@@ -170,9 +171,18 @@ Paper Table 1 (96 dataset):
 
 ### Exp 1b — Table 2 (dataset large, đang chạy)
 5/21 dataset large của paper: eye, california, house, jannis, higgs-small. Mô hình như Table 2: XGBoost, CatBoost,
-FTT bản (d) và (t); ExcelFormer Feat-Mix (d), Hid-Mix (d). Không chạy Mix Tuned / Fully Tuned.
+FTT bản (d) và (t); ExcelFormer Feat-Mix (d), Hid-Mix (d), Mix Tuned (t), Fully Tuned (t): đủ 10 hàng Table 2. 3 seed
+(paper 5).
+- Mix Tuned (t): theo `tune_only_mix.py`, kiến trúc mặc định, tune mix type ∈ {Feat-Mix, Hid-Mix, none} và Beta ∈ [0.1, 3].
+- Fully Tuned (t): theo `tune_fully_after_mix_tune.py`, tune thêm không gian Table 8 (n_layers, d, heads, residual
+  dropout, lr, wd), trial đầu = kết quả Mix Tuned.
+- Cả hai: 50 trial, patience 32, tune một lần mỗi dataset (seed 0), param lưu `dnn_params.json`, trial lưu `optuna.db`
+  (tune bị ngắt thì chạy tiếp từ trial dở).
+- Phần GPU chạy bằng `excelformer_exp1b.ipynb` (Colab/Kaggle, máy khác); GBDT chạy CPU Mac.
+
 CSV: `exp1_gbdt_large.csv`, `exp1_nn_large.csv`. Paper (21 dataset): XGBoost (d) 8.52, CatBoost (d) 7.52, FTT (d) 6.71,
-Feat-Mix (d) 6.62, Hid-Mix (d) 4.76, XGBoost (t) 4.29, CatBoost (t) 6.24, FTT (t) 5.19.
+Feat-Mix (d) 6.62, Hid-Mix (d) 4.76, XGBoost (t) 4.29, CatBoost (t) 6.24, FTT (t) 5.19, Mix Tuned (t) 2.38,
+Fully Tuned (t) 2.05.
 
 #### Cách implement MLP (t), FT-Transformer (t)
 
@@ -249,7 +259,7 @@ khác (patience 200 cho Exp 2, lần kiểm chứng Exp 2a) đã xoá. Bản cu�
 - Ít dataset: 48/96 small ở Exp 1a, 2a, 2b (18 chọn tay + 30 ngẫu nhiên), 5/21 large → so **thứ tự**, không so giá trị rank.
 - GBDT tune 50 trial thay vì 500 → có lợi cho ExcelFormer.
 - Paper xếp hạng ~12 mô hình, ở đây 9.
-- Không chạy ExcelFormer (t) (Mix Tuned / Fully Tuned).
+- Không chạy ExcelFormer Mix Tuned / Fully Tuned ở Table 1 (Exp 1a); Table 2 (Exp 1b) có chạy.
 - MLP/FTT tune một lần mỗi dataset (seed 0) thay vì mỗi seed.
 - Seed 0–4 thay vì 42, 20, 31, 53, 64 của repo gốc.
 - Patience: paper ghi 32 cho ExcelFormer; repo `run_default_config_excel.py` dùng 200. Exp 1 dùng 200 (DA cần train
