@@ -171,7 +171,7 @@ Paper Table 1 (96 dataset):
 | **ExcelFormer** | **4.11** | **3.91** | **3.62** |
 
 ### Exp 1b — Table 2 (dataset large, đã xong)
-5/21 dataset large của paper: **eye, california, house, Brazilian_houses, credit**, mỗi dataset đủ 10 mô hình × 3 seed.
+6/21 dataset large của paper: **eye, california, house, Brazilian_houses, credit, sulfur**, mỗi dataset đủ 10 mô hình × 3 seed.
 Exp 2a / 2b large dùng bộ khác: eye, california, house, jannis, higgs-small. Mô hình như Table 2: XGBoost, CatBoost, FTT bản (d) và (t);
 ExcelFormer Feat-Mix (d), Hid-Mix (d), Mix Tuned (t), Fully Tuned (t): đủ 10 hàng Table 2. 3 seed (paper 5).
 - Mix Tuned (t): theo `tune_only_mix.py`, kiến trúc mặc định, tune mix type ∈ {Feat-Mix, Hid-Mix, none} và Beta ∈ [0.1, 3].
@@ -183,15 +183,16 @@ ExcelFormer Feat-Mix (d), Hid-Mix (d), Mix Tuned (t), Fully Tuned (t): đủ 10 
   | Phần | Dataset | Nơi chạy |
   |---|---|---|
   | GBDT (4 model) | eye, california, house | CPU Mac |
-  | GBDT + GPU (6 model) | Brazilian_houses, credit | Kaggle T4 (session của thành viên, `raw/exp2_large_table/`) |
+  | GBDT + GPU (6 model) | Brazilian_houses, credit, sulfur | Kaggle T4 (session của thành viên, `raw/exp2_large_table/`) |
   | GPU | eye, house | Kaggle T4, `excelformer_exp1b.ipynb` |
   | GPU | california | Kaggle T4, session của thành viên (`raw/exp2_large_table/california/`) |
+  | GPU + GBDT | sulfur | Kaggle T4, session của thành viên (`raw/exp2_large_table/sulfur/`, version 1) |
 
 - Dữ liệu gộp: `results/exp2_large_table/exp2_large_merged.csv`; rank: `exp2_large_rank.txt`. Run seed 0 chạy trùng ở hai lần (california, house)
   cho score hơi khác (tối đa ~0,03, không tất định trên GPU); lấy bản của lần chạy đủ.
-- **Kết quả (average rank ± std, 5 dataset):** CatBoost (t) 1,80 ± 0,84; CatBoost (d) 3,20 ± 2,77; FTT (t) 3,80 ± 2,39;
-  Fully Tuned (t) 5,00 ± 3,08; Mix Tuned (t) 5,60 ± 2,41; XGBoost (t) 5,80 ± 2,77; FTT (d) 6,20 ± 1,79; Hid-Mix (d) 6,40 ± 2,07;
-  Feat-Mix (d) 7,80 ± 1,64; XGBoost (d) 9,40 ± 0,89. Spearman ρ với thứ tự của paper = 0,24: **không tái lập** kết luận
+- **Kết quả (average rank ± std, 6 dataset):** CatBoost (t) 1,67 ± 0,82; CatBoost (d) 3,50 ± 2,59; FTT (t) 4,67 ± 3,01;
+  Fully Tuned (t) 4,75 ± 2,82; Mix Tuned (t) 5,25 ± 2,32; Hid-Mix (d) 5,67 ± 2,58; FTT (d) 6,17 ± 1,60; XGBoost (t) 6,17 ± 2,64;
+  Feat-Mix (d) 7,67 ± 1,51; XGBoost (d) 9,50 ± 0,84. Spearman ρ với thứ tự của paper = 0,24 (sulfur: Mix Tuned và Fully Tuned cùng score do tuning chọn cùng cấu hình ở 2 seed đầu, chia hạng 3,5): **không tái lập** kết luận
   Fully Tuned / Mix Tuned tốt nhất trên large table; chỉ giữ được (t) > (d) trong họ ExcelFormer. Fully Tuned #1 chỉ trên eye.
 
 CSV: `exp1_gbdt_large.csv`, `exp1_nn_large.csv`. Paper (21 dataset): XGBoost (d) 8.52 ± 1.86, CatBoost (d) 7.52 ± 2.44, FTT (d) 6.71 ± 1.74,
@@ -264,7 +265,7 @@ so với paper Table 14 đã ghi trong lịch sử trao đổi, không dùng cho
 | Exp 2a + 2b — 48 dataset (2 session song song) | Colab T4 + L4 | 1440 + 2400 | ~1 giờ 2a, ~1,5 giờ 2b |
 | Exp 2a large (2 session song song) | Colab T4 + L4 | 90 | ~5 giờ |
 | Exp 2b large | Colab | 150 | xong |
-| Exp 1b | CPU (Mac) + Kaggle T4 | 150 | xong (5 dataset) |
+| Exp 1b | CPU (Mac) + Kaggle T4 | 180 | xong (6 dataset) |
 
 Kết quả cục bộ (không đưa lên git): `raw/exp1_small_table/`, `raw/exp2_large_table/<dataset>/`, `raw/exp3_ablation_arch/`, `raw/exp4_ablation_da/` (log, tham số đã tune, `optuna.db`). Bản cuối đưa lên git ở `results/`, cùng cấu trúc theo thực nghiệm 1 – 4.
 
@@ -300,7 +301,7 @@ Kết quả của từng thực nghiệm nằm ở đâu. Tên thực nghiệm t
 | Thực nghiệm | Trạng thái | Trên git (`results/`) | Local (`raw/`) |
 |---|---|---|---|
 | Experiment 1 (Exp 1a): Table 1, 48 small | xong | `exp1_small_table/`: `exp1_gbdt_small.csv`, `exp1_nn_small.csv`, `exp1_small_per_dataset.csv`, `rank_table1_final.txt` | `exp1_small_table/` (log, `dnn_params.json`) |
-| Experiment 2 (Exp 1b): Table 2, 5 large (eye, california, house, Brazilian_houses, credit) | xong | `exp2_large_table/`: `exp2_large_merged.csv`, `exp2_large_rank.txt` | `exp2_large_table/<dataset>/` (CSV, log, `dnn_params.json`, `optuna.db`), `gbdt_cpu_mac/` |
+| Experiment 2 (Exp 1b): Table 2, 6 large (eye, california, house, Brazilian_houses, credit, sulfur) | xong | `exp2_large_table/`: `exp2_large_merged.csv`, `exp2_large_rank.txt` | `exp2_large_table/<dataset>/` (CSV, log, `dnn_params.json`, `optuna.db`), `gbdt_cpu_mac/` |
 | Experiment 3 (Exp 2a): Table 4, 48 small + 5 large | xong | `exp3_ablation_arch/`: `exp3_arch_small.csv`, `exp3_arch_large.csv` | `exp3_ablation_arch/` (log) |
 | Experiment 4 (Exp 2b): Table 5, 48 small + 5 large | xong | `exp4_ablation_da/`: `exp4_da_small.csv`, `exp4_da_large.csv` | `exp4_ablation_da/` (log) |
 
