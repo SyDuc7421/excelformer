@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ExcelFormer: kết quả thực nghiệm</title>
+<style>
+:root { --ink:#151a23; --soft:#586174; --rule:#e3e6ec; --ground:#fff; --wash:#f4f6f9; --our:#2346d6; --large:#c4620a; --mark:#ffe978; --good:#17713f; --mid:#8a6100; --bad:#b02a22;
+  --head:"Noto Serif",Cambria,"Times New Roman",serif; --text:"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif; }
+* { box-sizing:border-box; }
+body { margin:0; font:17px/1.55 var(--text); color:var(--ink); background:var(--ground); font-variant-numeric:tabular-nums; }
+.shell { max-width:1120px; margin:0 auto; padding:0 28px; }
+header { padding-top:34px; }
+h1 { margin:0; font:700 34px/1.2 var(--head); letter-spacing:-.01em; }
+header p { margin:8px 0 0; color:var(--soft); font-size:15px; max-width:78ch; }
+.bar { position:sticky; top:0; z-index:2; background:var(--ground); border-bottom:1px solid var(--rule); margin-top:20px; }
+nav { display:flex; gap:26px; overflow-x:auto; }
+nav button { border:0; border-bottom:3px solid transparent; background:none; padding:14px 0 11px; font:500 15px var(--text); color:var(--soft); cursor:pointer; white-space:nowrap; }
+nav button:hover { color:var(--ink); }
+nav button[aria-selected=true] { color:var(--ink); border-bottom-color:var(--ink); font-weight:600; }
+button:focus-visible, select:focus-visible, summary:focus-visible { outline:3px solid var(--our); outline-offset:2px; }
+main { padding-top:12px; padding-bottom:96px; }
+section { margin-top:44px; }
+h2 { margin:0 0 6px; font:700 25px/1.3 var(--head); }
+.note { color:var(--soft); font-size:15px; margin:10px 0 0; max-width:78ch; }
+section > h2 + .note { margin:0 0 4px; }
+
+.controls { display:flex; flex-wrap:wrap; align-items:center; gap:14px 28px; margin:18px 0 4px; }
+.chips { display:inline-flex; flex-wrap:wrap; gap:2px; background:var(--wash); border-radius:9px; padding:3px; }
+.chips button { border:0; background:none; border-radius:7px; padding:6px 15px; font:500 15px var(--text); color:var(--soft); cursor:pointer; }
+.chips button[aria-pressed=true] { background:var(--ink); color:#fff; }
+select { font:600 17px var(--text); color:var(--ink); background:var(--wash); border:1px solid var(--rule); border-radius:9px; padding:9px 12px; max-width:100%; }
+
+/* dot plot: one row per model, chart and numbers together */
+.plot { --cols:200px minmax(220px,1fr) repeat(var(--n),122px); margin-top:14px; }
+.row { display:grid; grid-template-columns:var(--cols); column-gap:14px; align-items:center; min-height:46px; border-bottom:1px solid var(--rule); }
+.row:not(.head):hover { background:var(--wash); }
+.head { min-height:36px; border-bottom:2px solid var(--ink); font-size:14px; font-weight:600; align-items:end; padding-bottom:6px; }
+.val { text-align:right; white-space:nowrap; font-size:15px; }
+.val small { color:var(--soft); font-size:13px; margin-left:5px; }
+.val.best { font-weight:700; }
+.val.best b { box-shadow:inset 0 -.55em 0 var(--mark); }
+.val b { font-weight:inherit; font-size:16px; }
+.name { font-weight:500; line-height:1.3; }
+.focus .name span { background:var(--mark); padding:2px 6px; margin-left:-6px; font-weight:700; box-decoration-break:clone; -webkit-box-decoration-break:clone; }
+.track { position:relative; height:46px; margin:0 9px; }
+.grid { position:absolute; top:0; bottom:0; width:1px; background:var(--rule); }
+.tick { position:absolute; bottom:0; transform:translateX(-50%); font-weight:500; color:var(--soft); font-size:13px; }
+.head .track { height:22px; }
+.link { position:absolute; top:22px; height:2px; background:#b9bfcc; }
+.dot { position:absolute; top:23px; width:14px; height:14px; transform:translate(-50%,-50%); border-radius:50%; background:var(--our); }
+.k-paper { background:var(--ground); border:3px solid #6e7688; width:15px; height:15px; }
+.k-our, .k-small { background:var(--our); }
+.k-large { background:var(--large); border-radius:2px; width:12px; height:12px; transform:translate(-50%,-50%) rotate(45deg); }
+.k-score { width:11px; height:11px; }
+.span { position:absolute; top:19px; height:8px; background:var(--our); opacity:.2; border-radius:4px; }
+@media (prefers-reduced-motion:no-preference) {
+  .dot.move { animation:from-paper .8s cubic-bezier(.3,.7,.2,1) .15s backwards; }
+  @keyframes from-paper { from { left:var(--from); } }
+}
+.legend { display:flex; flex-wrap:wrap; gap:6px 24px; font-size:15px; margin-top:16px; }
+.legend span { display:inline-flex; align-items:center; gap:9px; }
+.legend .dot { position:static; transform:none; display:inline-block; }
+.legend .k-large { transform:rotate(45deg); }
+
+.scroll { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; margin-top:14px; font-size:15px; }
+th,td { padding:11px 14px; border-bottom:1px solid var(--rule); text-align:right; white-space:nowrap; }
+th:first-child,td:first-child { text-align:left; padding-left:0; }
+thead th { border-bottom:2px solid var(--ink); font-size:14px; vertical-align:bottom; white-space:normal; }
+tbody tr:hover { background:var(--wash); }
+td.best { font-weight:700; }
+td.best b { box-shadow:inset 0 -.55em 0 var(--mark); font-weight:inherit; }
+tr.focus td:first-child span { background:var(--mark); padding:2px 6px; margin-left:-6px; font-weight:700; }
+.wrap td, .wrap th { white-space:normal; text-align:left; vertical-align:top; }
+details { margin-top:18px; }
+summary { cursor:pointer; font-weight:600; font-size:15px; }
+
+/* overview */
+.answer { margin-top:40px; font:400 27px/1.45 var(--head); max-width:44em; }
+.tally { display:flex; gap:4px; margin:26px 0 10px; height:14px; }
+.tally i { flex:1; border-radius:3px; }
+.counts { display:flex; flex-wrap:wrap; gap:6px 24px; font-size:15px; }
+.yes { --v:var(--good); } .part { --v:#d79a00; } .no { --v:var(--bad); } .na { --v:#c3c9d5; }
+.tally i, .counts i { background:var(--v); }
+.counts span { display:inline-flex; align-items:center; gap:8px; }
+.counts i { width:14px; height:14px; border-radius:3px; }
+.claim { display:grid; grid-template-columns:110px 1fr 1fr; gap:20px; padding:17px 0; border-bottom:1px solid var(--rule); }
+.claim.head { padding:0 0 6px; }
+.verdict { font-weight:700; border-left:6px solid var(--v); padding-left:10px; align-self:start; line-height:1.35; }
+.warn { margin-top:34px; padding:16px 20px; background:var(--wash); border-left:6px solid var(--large); max-width:82ch; }
+
+@media (max-width:820px) {
+  .shell { padding:0 16px; } h1 { font-size:27px; } .answer { font-size:22px; }
+  .plot { --cols:repeat(var(--n),1fr); }
+  .row { padding:9px 0; } .row .name, .row .track { grid-column:1/-1; }
+  .row.head .name, .row.head .val { display:none; }
+  .val { text-align:left; font-size:13px; } .val b { font-size:14px; }
+  .claim { grid-template-columns:1fr; gap:6px; } .claim.head { display:none; }
+}
+</style>
+</head>
+<body>
+<header class="shell">
+  <h1>ExcelFormer: chúng tôi tái lập được gì?</h1>
+  <p>Kết quả thực nghiệm đối chiếu với paper của Chen et al., "ExcelFormer: Can a DNN be a Sure Bet for Tabular Prediction?", KDD '24. Trang chạy offline, dựng từ kết quả đã lưu.</p>
+</header>
+<div class="bar"><nav id="tabs" class="shell" role="tablist"></nav></div>
+<main id="main" class="shell"></main>
+<script>
+"use strict";
+const D = /*DATA*/null;
+const $ = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k.startsWith("on") ? e[k] = v : e.setAttribute(k, v);
+  e.append(...kids.filter(k => k !== null));
+  return e;
+};
+const num = (v, d = 2) => v.toFixed(d).replace(".", ",");
+const pm = (p, d = 2) => num(p[0], d) + " ± " + num(p[1], d);
+const section = (title, ...kids) => $("section", {}, title ? $("h2", {}, title) : null, ...kids);
+const note = t => $("p", {class: "note"}, t);
+const isOurs = m => /^(ExcelFormer|Full)/.test(m);
+const vals = (p, d, best) => $("span", {class: "val" + (best ? " best" : "")}, $("b", {}, num(p[0], d)), $("small", {}, "± " + num(p[1], d)));
+const at = v => v.toFixed(2) + "%";
+
+function table(head, rows, cls = "") {
+  return $("div", {class: "scroll"}, $("table", {class: cls},
+    $("thead", {}, $("tr", {}, ...head.map(h => $("th", {}, h)))),
+    $("tbody", {}, ...rows.map(r => $("tr", {class: r.cls || ""}, ...r.cells.map((c, i) => {
+      const o = typeof c === "object" ? c : {text: c};
+      const wrapped = o.cls === "best" ? $("b", {}, o.text) : i === 0 && r.cls === "focus" ? $("span", {}, o.text) : o.text;
+      return $("td", {class: o.cls || ""}, wrapped);
+    }))))));
+}
+
+// one row per item: name, dots on a shared axis, then the numbers. series: [[key, column header]]
+function plot(first, rows, series, {digits = 2, lo, hi, ticks, interval = false} = {}) {
+  const all = rows.flatMap(r => series.map(([k]) => r[k][0]));
+  lo ??= Math.floor(Math.min(...all));
+  hi ??= Math.ceil(Math.max(...all));
+  ticks ??= Array.from({length: hi - lo + 1}, (_, i) => [lo + i, String(lo + i)]);
+  const x = v => Math.max(0, Math.min(100, (v - lo) / (hi - lo || 1) * 100));
+  const best = series.map(([k]) => (interval ? Math.max : Math.min)(...rows.map(r => r[k][0])));
+  const grid = () => ticks.map(([t]) => $("i", {class: "grid", style: "left:" + at(x(t))}));
+  const head = $("div", {class: "row head"}, $("span", {class: "name"}, first),
+    $("div", {class: "track"}, ...ticks.map(([t, label]) => $("span", {class: "tick", style: "left:" + at(x(t))}, label))),
+    ...series.map(([, h]) => $("span", {class: "val"}, h)));
+  const body = rows.map(r => {
+    const track = $("div", {class: "track"}, ...grid());
+    const xs = series.map(([k]) => x(r[k][0]));
+    if (interval) {
+      const [m, s] = r[series[0][0]];
+      track.append($("i", {class: "span", style: `left:${at(x(m - s))};width:${at(x(m + s) - x(m - s))}`}));
+    } else if (series.length > 1) {
+      track.append($("i", {class: "link", style: `left:${at(Math.min(...xs))};width:${at(Math.max(...xs) - Math.min(...xs))}`}));
+    }
+    series.forEach(([k, h], i) => {
+      const moves = !interval && k !== "paper" && "paper" in r;
+      track.append($("i", {class: `dot k-${k}${moves ? " move" : ""}`, title: `${r.model}, ${h}: ${pm(r[k], digits)}`,
+        style: `left:${at(xs[i])}` + (moves ? `;--from:${at(x(r.paper[0]))}` : "")}));
+    });
+    return $("div", {class: "row" + (isOurs(r.model) ? " focus" : "")}, $("span", {class: "name"}, $("span", {}, r.model)), track,
+      ...series.map(([k], i) => vals(r[k], digits, r[k][0] === best[i])));
+  });
+  return $("div", {class: "plot", style: "--n:" + series.length}, head, ...body);
+}
+
+const legend = series => $("div", {class: "legend"}, ...series.map(([k, label]) => $("span", {}, $("i", {class: "dot k-" + k}), label)));
+
+function chips(options, current, pick) {
+  return $("div", {class: "chips"}, ...options.map(o =>
+    $("button", {"aria-pressed": String(o === current), "data-key": o, onclick: () => pick(o)}, o)));
+}
+const controls = (...kids) => $("div", {class: "controls"}, ...kids);
+
+const state = {tab: 0, column: "Feat-Mix (d)", dataset: Object.keys(D.exp1.datasets)[0], arch: "ExcelFormer"};
+const set = patch => { Object.assign(state, patch); draw(); };
+const PO = [["paper", "paper"], ["our", "our experiment"]];
+const PSL = [["paper", "paper"], ["small", "our: 48 small table"], ["large", "our: 5 large table"]];
+const HEAD = {paper: "Paper", our: "Our", small: "Our small", large: "Our large"};
+const heads = series => series.map(([k]) => [k, HEAD[k]]);
+const TASK = {binclass: ["Binary classification", "AUC"], multiclass: ["Multiclass classification", "Accuracy"], regression: ["Regression", "nRMSE (âm RMSE)"]};
+const byRank = rows => [...rows].sort((a, b) => a.our[0] - b.our[0]);
+const rankHelp = "Rank trung bình: càng nằm bên trái càng tốt. Số nhỏ sau dấu ± là standard deviation của rank. Số tốt nhất mỗi cột được tô vàng.";
+
+function overview() {
+  const VERDICT = [["Có", "yes", "tái lập được"], ["Một phần", "part", "tái lập một phần"], ["Không", "no", "không tái lập được"], ["Chưa có", "na", "chưa có kết quả"]];
+  const cls = v => VERDICT.find(x => x[0] === v)[1];
+  const count = v => D.summary.filter(r => r[2] === v).length;
+  const feat = D.exp1.columns["Feat-Mix (d)"], ex = feat.find(r => r.model === "ExcelFormer");
+  const place = byRank(feat).findIndex(r => r.model === "ExcelFormer") + 1;
+  return [
+    $("p", {class: "answer"}, `Trên ${D.exp1.n} small table, ExcelFormer với Feat-Mix đứng hạng ${place} trong ${feat.length} mô hình, rank trung bình ${num(ex.our[0])} (paper: ${num(ex.paper[0])}). Không phải kết luận nào của paper cũng lặp lại được.`),
+    $("div", {class: "tally", "aria-hidden": "true"}, ...VERDICT.flatMap(([v, c]) => Array.from({length: count(v)}, () => $("i", {class: c})))),
+    $("div", {class: "counts"}, ...VERDICT.filter(([v]) => count(v)).map(([v, c, label]) => $("span", {class: c}, $("i"), `${count(v)} kết luận ${label}`))),
+    section("Từng kết luận của paper",
+      $("div", {class: "claim head"}, $("strong", {}, "Tái lập?"), $("strong", {}, "Paper kết luận"), $("strong", {}, "Our experiment thấy")),
+      ...D.summary.map(([a, b, c]) => $("div", {class: "claim"}, $("span", {class: "verdict " + cls(c)}, c), $("span", {}, a), $("span", {}, b)))),
+    section("Phạm vi thực nghiệm", table(["", "Paper", "Our experiment"], [
+      {cells: ["Small table", "96 dataset", D.exp1.n + " dataset, 5 seed"]},
+      {cells: ["Large table", "21 dataset", "5 dataset, 3 seed"]},
+      {cells: ["Cách tổng hợp", "average rank ± std", "giống paper"]}]),
+      note("Số dataset khác nhau nên chỉ so thứ tự xếp hạng, không so giá trị rank tuyệt đối."))];
+}
+
+function exp1() {
+  const rows = byRank(D.exp1.columns[state.column]);
+  const info = D.exp1.datasets[state.dataset], task = TASK[info.task];
+  const models = Object.entries(info.models).map(([m, v]) => ({model: m, ...v, score: [v.mean, v.std]})).sort((a, b) => b.mean - a.mean);
+  const lo = Math.min(...models.map(m => m.mean - m.std)), hi = Math.max(...models.map(m => m.mean + m.std));
+  const pad = (hi - lo) * .04 || .001;
+  const ticks = [lo, (lo + hi) / 2, hi].map(v => [v, num(v, 3)]);
+  const select = $("select", {"aria-label": "Chọn dataset", "data-key": "dataset", onchange: e => set({dataset: e.target.value})},
+    ...Object.keys(D.exp1.datasets).map(d => $("option", d === state.dataset ? {value: d, selected: ""} : {value: d}, d)));
+  const seeds = $("details", {}, $("summary", {}, "Xem score của từng seed"),
+    table(["Mô hình", "Seed 0", "Seed 1", "Seed 2", "Seed 3", "Seed 4"], models.map(m => ({
+      cls: isOurs(m.model) ? "focus" : "", cells: [m.model, ...[0, 1, 2, 3, 4].map(s => s in m.seeds ? num(m.seeds[s], 4) : "–")]}))));
+  return [section("Xếp hạng trên small table (Table 1)", note(rankHelp),
+      controls($("span", {}, "Cấu hình ExcelFormer"), chips(Object.keys(D.exp1.columns), state.column, column => set({column}))),
+      legend(PO), plot("Mô hình", rows, heads(PO)), note(`Paper dùng 96 dataset, our experiment dùng ${D.exp1.n}.`)),
+    section("Score trên từng dataset", controls(select),
+      note(`${task[0]}, ${info.n_train} training sample, ${info.n_features} feature. Metric: ${task[1]}, càng nằm bên phải càng tốt. Dải mờ là ± std qua 5 seed. Trục không bắt đầu từ 0.`),
+      plot("Mô hình", models, [["score", "Mean"]], {digits: 4, lo: lo - pad, hi: hi + pad, ticks, interval: true}), seeds)];
+}
+
+function scoreTable(per) {
+  const names = Object.keys(per);
+  const order = D.exp2.paper.map(p => p.model); // same row order everywhere: paper's Table 2
+  const models = [...new Set(names.flatMap(d => Object.keys(per[d])))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  const best = Object.fromEntries(names.map(d => [d, Math.max(...Object.values(per[d]).map(v => v.mean))]));
+  return table(["Mô hình", ...names], models.map(m => ({
+    cls: isOurs(m) ? "focus" : "",
+    cells: [m, ...names.map(d => ({text: pm([per[d][m].mean, per[d][m].std], 4), cls: per[d][m].mean === best[d] ? "best" : ""}))]})));
+}
+
+function exp2() {
+  const e = D.exp2;
+  const rows = [...e.rank].sort((a, b) => a.our[0] - b.our[0]);
+  const table = $("div", {class: "scroll"}, $("table", {},
+    $("thead", {}, $("tr", {}, $("th", {}, "Mô hình"), ...e.datasets.map(d => $("th", {title: TASK[e.info[d].task][0]}, d)))),
+    $("tbody", {}, ...e.order.map(m => $("tr", {class: isOurs(m) ? "focus" : ""}, $("td", {}, m), ...e.datasets.map(d => {
+      const best = Math.max(...Object.values(e.scores[d]).map(v => v.mean));
+      const v = e.scores[d][m];
+      return $("td", {class: v.mean === best ? "best" : ""}, pm([v.mean, v.std], 4));
+    }))))));
+  return [$("p", {class: "answer"}, `Trên ${e.n} large table (${e.datasets.join(", ")}), ExcelFormer Fully Tuned đứng hạng ${rows.findIndex(r => r.model === "ExcelFormer Fully Tuned (t)") + 1} trong 10 mô hình, không đứng đầu như paper. CatBoost (t) đứng đầu.`),
+    section("Xếp hạng trên large table (Table 2)", note(rankHelp + " Paper dùng 21 large table, our experiment dùng " + e.n + " dataset khác với bộ large của Exp 3 và 4, 3 seed (paper: 5)."),
+      legend(PO), plot("Mô hình", rows, heads(PO))),
+    section("Score trên từng dataset", note("Mean ± std qua 3 seed. Dataset phân loại: AUC hoặc Accuracy, hồi quy: âm RMSE. Càng cao càng tốt, số tốt nhất mỗi cột được tô vàng."), table)];
+}
+
+const wtl = v => v ? v.join(" / ") : "–";
+
+function exp3() {
+  const rows = D.exp3.rows;
+  return [section("Mỗi component kiến trúc đóng góp bao nhiêu? (Table 4)", note(rankHelp + " Không dùng data augmentation."),
+      legend(PSL), plot("Variant", rows, heads(PSL))),
+    section("So với Baseline: số dataset thắng / hòa / thua",
+      table(["Variant", "48 small table", "5 large table"], rows.slice(1).map(r => ({cells: [r.model, wtl(r.wtl_small), wtl(r.wtl_large)]}))))];
+}
+
+function exp4() {
+  return [section("Phương pháp data augmentation nào tốt nhất? (Table 5)", note(rankHelp),
+    controls($("span", {}, "Kiến trúc"), chips(Object.keys(D.exp4.rows), state.arch, arch => set({arch}))),
+    legend(PSL), plot("Augmentation", D.exp4.rows[state.arch], heads(PSL)),
+    note("Rank tính riêng cho từng kiến trúc. Chênh lệch giữa các phương pháp nhỏ so với standard deviation."))];
+}
+
+const TABS = [["Tổng quan", overview], ["Exp 1: small table", exp1], ["Exp 2: large table", exp2], ["Exp 3: kiến trúc", exp3], ["Exp 4: augmentation", exp4]];
+
+function draw() {
+  const key = document.activeElement?.getAttribute("data-key");
+  document.getElementById("tabs").replaceChildren(...TABS.map(([name], i) =>
+    $("button", {role: "tab", "aria-selected": String(i === state.tab), "data-key": "tab" + i, onclick: () => { history.replaceState(null, "", "#" + i); set({tab: i}); scrollTo(0, 0); }}, name)));
+  document.getElementById("main").replaceChildren(...TABS[state.tab][1]());
+  if (key) document.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({preventScroll: true});
+}
+const fromHash = () => Math.min(TABS.length - 1, Math.max(0, parseInt(location.hash.slice(1), 10) || 0));
+state.tab = fromHash();
+addEventListener("hashchange", () => set({tab: fromHash()}));
+draw();
+</script>
+</body>
+</html>

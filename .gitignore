@@ -4,7 +4,7 @@ excelformer_gpu.py
 excelformer_exp1b.py
 # local data, results and caches
 excelformer_data/
-excelformer_results*/
+raw/
 catboost_info/
 cache/
 __pycache__/

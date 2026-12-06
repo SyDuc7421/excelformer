@@ -254,21 +254,6 @@ dataset,model,test,sd,seconds
 [openml]DiabeticMellitus,XGBoost (d),0.9865,0.0,0.0377
 [openml]DiabeticMellitus,XGBoost (t),0.9846,0.0035,87.2051
 [openml]DiabeticMellitus,XTab (d),0.8441,0.1119,0.2508
-[openml]Forest-Fire-Area,AutoInt (t),-2.1782,0.0137,7.2828
-[openml]Forest-Fire-Area,CatBoost (d),-2.1789,0.0004,0.0142
-[openml]Forest-Fire-Area,CatBoost (t),-2.1831,0.0097,5.1696
-[openml]Forest-Fire-Area,DCN v2 (t),-2.1756,0.0076,1.8509
-[openml]Forest-Fire-Area,ExcelFormer Feat-Mix (d),-2.1835,0.0054,6.4872
-[openml]Forest-Fire-Area,ExcelFormer Hid-Mix (d),-2.1873,0.0147,6.9478
-[openml]Forest-Fire-Area,ExcelFormer No-DA (d),-2.1804,0.0094,6.0
-[openml]Forest-Fire-Area,ExcelFormer No-DA (t),-2.1914,0.0144,14.2952
-[openml]Forest-Fire-Area,FTT (t),-2.1853,0.0038,6.4373
-[openml]Forest-Fire-Area,MLP (t),-2.1828,0.0064,2.2669
-[openml]Forest-Fire-Area,SAINT (t),-2.187,0.0071,11.8249
-[openml]Forest-Fire-Area,TransTab (d),-2.187,0.0087,1.0141
-[openml]Forest-Fire-Area,XGBoost (d),-2.184,0.0,0.071
-[openml]Forest-Fire-Area,XGBoost (t),-2.1848,0.0062,4.1872
-[openml]Forest-Fire-Area,XTab (d),-2.1884,0.0147,0.0941
 [openml]Indian-Liver-Patient-Patient-Records-KFolds-5folds,AutoInt (t),0.7245,0.0095,8.9616
 [openml]Indian-Liver-Patient-Patient-Records-KFolds-5folds,CatBoost (d),0.7833,0.0108,0.2038
 [openml]Indian-Liver-Patient-Patient-Records-KFolds-5folds,CatBoost (t),0.7528,0.0469,121.9718
@@ -344,6 +329,21 @@ dataset,model,test,sd,seconds
 [openml]The-Estonia-Disaster-Passenger-List,XGBoost (d),0.7285,0.0,0.0739
 [openml]The-Estonia-Disaster-Passenger-List,XGBoost (t),0.7662,0.009,18.2871
 [openml]The-Estonia-Disaster-Passenger-List,XTab (d),0.7169,0.021,0.1889
+[openml]The-Office-Dataset,AutoInt (t),-0.677,0.0219,9.2727
+[openml]The-Office-Dataset,CatBoost (d),-0.662,0.0044,0.4813
+[openml]The-Office-Dataset,CatBoost (t),-0.6884,0.0311,12.3198
+[openml]The-Office-Dataset,DCN v2 (t),-0.6557,0.0168,3.0222
+[openml]The-Office-Dataset,ExcelFormer Feat-Mix (d),-0.6694,0.018,4.1134
+[openml]The-Office-Dataset,ExcelFormer Hid-Mix (d),-0.6799,0.0485,5.1455
+[openml]The-Office-Dataset,ExcelFormer No-DA (d),-0.6761,0.0382,3.6844
+[openml]The-Office-Dataset,ExcelFormer No-DA (t),-0.6708,0.0211,21.3999
+[openml]The-Office-Dataset,FTT (t),-0.6903,0.0486,33.7693
+[openml]The-Office-Dataset,MLP (t),-0.717,0.0714,3.8803
+[openml]The-Office-Dataset,SAINT (t),-0.6982,0.035,43.7744
+[openml]The-Office-Dataset,TransTab (d),-0.6757,0.0245,3.355
+[openml]The-Office-Dataset,XGBoost (d),-0.7884,0.0,0.0085
+[openml]The-Office-Dataset,XGBoost (t),-0.7184,0.0212,2.5918
+[openml]The-Office-Dataset,XTab (d),-0.7999,0.0635,0.0571
 [openml]analcatdata_lawsuit,AutoInt (t),0.9153,0.0985,6.9244
 [openml]analcatdata_lawsuit,CatBoost (d),0.9969,0.0046,0.1372
 [openml]analcatdata_lawsuit,CatBoost (t),0.9939,0.0043,37.3685
@@ -615,8 +615,8 @@ dataset,model,test,sd,seconds
 [openml]pm10,XGBoost (t),-0.8108,0.0245,33.9206
 [openml]pm10,XTab (d),-0.8698,0.0263,0.0955
 [openml]residential_building,AutoInt (t),-0.4689,0.0415,103.4473
-[openml]residential_building,CatBoost (d),-0.1733,0.0041,2.6109
-[openml]residential_building,CatBoost (t),-0.2038,,98.0363
+[openml]residential_building,CatBoost (d),-0.1811,0.0079,2.5773
+[openml]residential_building,CatBoost (t),-0.1802,0.0169,86.4643
 [openml]residential_building,DCN v2 (t),-0.5413,0.0725,11.0397
 [openml]residential_building,ExcelFormer Feat-Mix (d),-0.2939,0.0348,94.0892
 [openml]residential_building,ExcelFormer Hid-Mix (d),-0.1781,0.013,112.1956
@@ -626,10 +626,12 @@ dataset,model,test,sd,seconds
 [openml]residential_building,MLP (t),-0.5157,0.0159,14.7765
 [openml]residential_building,SAINT (t),-0.462,0.0579,514.3013
 [openml]residential_building,TransTab (d),-0.8588,0.0099,4.838
-[openml]residential_building,XGBoost (d),-0.2597,0.0,0.1077
-[openml]residential_building,XGBoost (t),-0.1981,0.0003,62.344
+[openml]residential_building,XGBoost (d),-0.2597,0.0,0.1074
+[openml]residential_building,XGBoost (t),-0.1978,0.0096,80.6929
 [openml]residential_building,XTab (d),-0.861,0.0248,0.3731
 [openml]rmftsa_ladata,AutoInt (t),-0.8144,0.015,26.325
+[openml]rmftsa_ladata,CatBoost (d),-0.7604,0.0059,1.1221
+[openml]rmftsa_ladata,CatBoost (t),-0.7603,0.017,47.5699
 [openml]rmftsa_ladata,DCN v2 (t),-0.8435,0.0069,6.3399
 [openml]rmftsa_ladata,ExcelFormer Feat-Mix (d),-0.7816,0.0249,8.3521
 [openml]rmftsa_ladata,ExcelFormer Hid-Mix (d),-0.7726,0.0212,7.3007
@@ -639,8 +641,12 @@ dataset,model,test,sd,seconds
 [openml]rmftsa_ladata,MLP (t),-0.8751,0.1097,3.6793
 [openml]rmftsa_ladata,SAINT (t),-1.0685,0.0952,23.8529
 [openml]rmftsa_ladata,TransTab (d),-0.8167,0.0205,3.1015
+[openml]rmftsa_ladata,XGBoost (d),-0.6784,0.0,0.1384
+[openml]rmftsa_ladata,XGBoost (t),-0.7668,0.0333,62.6463
 [openml]rmftsa_ladata,XTab (d),-0.9574,0.0385,0.1113
 [openml]strikes,AutoInt (t),-1.3415,0.0089,18.5275
+[openml]strikes,CatBoost (d),-1.2981,0.002,0.1144
+[openml]strikes,CatBoost (t),-1.4244,0.1366,10.126
 [openml]strikes,DCN v2 (t),-1.3017,0.0729,2.8723
 [openml]strikes,ExcelFormer Feat-Mix (d),-1.3581,0.0528,4.0039
 [openml]strikes,ExcelFormer Hid-Mix (d),-1.355,0.0362,4.0501
@@ -650,6 +656,8 @@ dataset,model,test,sd,seconds
 [openml]strikes,MLP (t),-1.3584,0.0296,2.534
 [openml]strikes,SAINT (t),-1.3255,0.0096,19.8741
 [openml]strikes,TransTab (d),-1.343,0.0124,0.7031
+[openml]strikes,XGBoost (d),-1.401,0.0,0.0727
+[openml]strikes,XGBoost (t),-1.3719,0.0747,18.734
 [openml]strikes,XTab (d),-1.3441,0.0161,0.1255
 [openml]tokyo1,AutoInt (t),0.9676,0.0044,33.5596
 [openml]tokyo1,CatBoost (d),0.9718,0.0005,0.5473
@@ -667,6 +675,8 @@ dataset,model,test,sd,seconds
 [openml]tokyo1,XGBoost (t),0.9723,0.0011,116.8832
 [openml]tokyo1,XTab (d),0.9599,0.0038,0.3633
 [openml]visualizing_environmental,AutoInt (t),-0.8476,0.0398,9.7698
+[openml]visualizing_environmental,CatBoost (d),-0.7783,0.0023,0.0474
+[openml]visualizing_environmental,CatBoost (t),-0.8089,0.0347,5.8819
 [openml]visualizing_environmental,DCN v2 (t),-0.8865,0.2164,2.0937
 [openml]visualizing_environmental,ExcelFormer Feat-Mix (d),-0.8011,0.0461,3.894
 [openml]visualizing_environmental,ExcelFormer Hid-Mix (d),-0.834,0.0393,4.6103
@@ -676,8 +686,12 @@ dataset,model,test,sd,seconds
 [openml]visualizing_environmental,MLP (t),-0.8033,0.0348,4.6546
 [openml]visualizing_environmental,SAINT (t),-0.9706,0.057,54.5591
 [openml]visualizing_environmental,TransTab (d),-0.7891,0.0479,0.5603
+[openml]visualizing_environmental,XGBoost (d),-0.802,0.0,0.0713
+[openml]visualizing_environmental,XGBoost (t),-0.8649,0.166,23.8131
 [openml]visualizing_environmental,XTab (d),-0.8365,0.0779,0.0471
 [openml]wisconsin,AutoInt (t),-1.0501,0.0126,4.3419
+[openml]wisconsin,CatBoost (d),-1.059,0.0112,0.1458
+[openml]wisconsin,CatBoost (t),-1.1203,0.0709,34.5033
 [openml]wisconsin,DCN v2 (t),-1.0287,0.0174,1.4976
 [openml]wisconsin,ExcelFormer Feat-Mix (d),-1.1041,0.0693,6.3041
 [openml]wisconsin,ExcelFormer Hid-Mix (d),-1.0767,0.037,6.4064
@@ -687,6 +701,8 @@ dataset,model,test,sd,seconds
 [openml]wisconsin,MLP (t),-1.0621,0.014,2.8437
 [openml]wisconsin,SAINT (t),-1.1094,0.029,126.9648
 [openml]wisconsin,TransTab (d),-1.1004,0.054,0.3568
+[openml]wisconsin,XGBoost (d),-1.0233,0.0,0.0674
+[openml]wisconsin,XGBoost (t),-1.158,0.1304,22.7049
 [openml]wisconsin,XTab (d),-1.0541,0.0179,0.0607
 [openml]yacht_hydrodynamics,AutoInt (t),-0.085,0.0205,16.5246
 [openml]yacht_hydrodynamics,CatBoost (d),-0.0926,0.0046,0.3722
