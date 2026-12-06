@@ -199,7 +199,7 @@ function overview() {
       ...D.summary.map(([a, b, c]) => $("div", {class: "claim"}, $("span", {class: "verdict " + cls(c)}, c), $("span", {}, a), $("span", {}, b)))),
     section("Phạm vi thực nghiệm", table(["", "Paper", "Our experiment"], [
       {cells: ["Small table", "96 dataset", D.exp1.n + " dataset, 5 seed"]},
-      {cells: ["Large table", "21 dataset", "5 dataset, 3 seed"]},
+      {cells: ["Large table", "21 dataset", "6 dataset, 3 seed"]},
       {cells: ["Cách tổng hợp", "average rank ± std", "giống paper"]}]),
       note("Số dataset khác nhau nên chỉ so thứ tự xếp hạng, không so giá trị rank tuyệt đối."))];
 }

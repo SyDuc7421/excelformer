@@ -64,7 +64,7 @@ SUMMARY = [
     ("SPA và IAI cải thiện performance", "SPA rõ rệt trên small table; SPA + IAI tốt nhất trên large table", "Có"),
     ("GLU cải thiện performance", "Kém hơn baseline trên cả small và large table", "Không"),
     ("Feat-Mix, Hid-Mix tốt hơn Mixup, CutMix", "Đúng với ExcelFormer trên small table: hai phương pháp mới đứng đầu", "Có"),
-    ("Fully Tuned tốt nhất trên large table", "Rank 4/10 trên 5 large table; CatBoost (t) đứng đầu", "Không"),
+    ("Fully Tuned tốt nhất trên large table", "Rank 4/10 trên 6 large table; CatBoost (t) đứng đầu", "Không"),
 ]
 
 

@@ -36,10 +36,10 @@ def test_exp34():
 
 def test_exp2_five_complete_datasets():
     e = DATA["exp2"]
-    assert sorted(e["datasets"]) == ["Brazilian_houses", "california", "credit", "eye", "house"]
+    assert sorted(e["datasets"]) == ["Brazilian_houses", "california", "credit", "eye", "house", "sulfur"]
     rows = ranks(e["rank"])
-    assert r(rows["CatBoost (t)"]["our"]) == (1.80, 0.84)
-    assert r(rows["ExcelFormer Fully Tuned (t)"]["our"]) == (5.00, 3.08)
+    assert r(rows["CatBoost (t)"]["our"]) == (1.67, 0.82)
+    assert r(rows["ExcelFormer Fully Tuned (t)"]["our"]) == (4.75, 2.82)
     assert len(rows) == 10
     assert all(len(v) == 10 for v in e["scores"].values())
 
