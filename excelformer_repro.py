@@ -102,7 +102,7 @@ EXTRA_SMALL_DATASETS = [
     "[kaggle]fitbit dataset",
     "[openml]AAPL_stock_price_2021_2022_2",
     "[openml]DiabeticMellitus",
-    "[openml]Forest-Fire-Area",
+    "[openml]The-Office-Dataset",  # replaces Forest-Fire-Area, a duplicate of forest_fires
     "[openml]Indian-Liver-Patient-Patient-Records-KFolds-5folds",
     "[openml]Pokmon-Legendary-Data",
     "[openml]Swiss-banknote-conterfeit-detection",
@@ -1379,7 +1379,7 @@ def rank_table(df, models=None, by_task=False):
     if models is not None:
         df = df[df.model.isin(models)]
     mean = df.groupby(["dataset", "model"]).test.mean().unstack()
-    mean = mean.dropna()  # only datasets where every model finished
+    mean = mean.dropna().round(10)  # only datasets where every model finished; float noise must not split a tie
     ranks = mean.rank(axis=1, ascending=False)
     out = pd.DataFrame({"rank_mean": ranks.mean(), "rank_std": ranks.std(), "n_datasets": len(ranks)})
     return out.sort_values("rank_mean").round(2)
