@@ -15,3 +15,6 @@ __pycache__/
 # paper PDF (copyrighted)
 ExcelFormer.pdf
 .DS_Store
+
+# local report drafts and builders
+report/
