@@ -5,10 +5,9 @@
 | File | Vai trò |
 |---|---|
 | `excelformer_repro.py` | **Nguồn duy nhất** của code thực nghiệm. Cell đánh dấu `# %%`, gắn tag `cpu` / `gpu` |
-| `build_notebooks.py` | Sinh 3 notebook từ `excelformer_repro.py`: `python build_notebooks.py` |
+| `build_notebooks.py` | Sinh 2 notebook từ `excelformer_repro.py`: `python build_notebooks.py` |
 | `excelformer_cpu.ipynb` | Notebook **CPU**: GBDT (XGBoost, CatBoost) cho Exp 1 |
 | `excelformer_gpu.ipynb` | Notebook **GPU** (Colab T4): Exp 1 phần neural (ExcelFormer, MLP, FT-Transformer), Exp 2a, 2b, rank report (Exp 3) |
-| `excelformer_exp1b.ipynb` | Notebook riêng cho **Exp 1b** (Table 2, 5 dataset large), chạy độc lập trên Colab hoặc Kaggle; chọn `DATASETS_1B`, `PARTS` (`nn`, `gbdt`); ra `exp1_nn_large.csv`, `exp1_gbdt_large.csv`, `dnn_params.json` |
 | `bin/`, `lib/`, `run_*.py`, `tune_*.py`, `run_experiment/` | Repo gốc của tác giả (github.com/whatashot/excelformer, commit `17f7052`), chỉ để đối chiếu |
 
 Sửa code thì sửa `excelformer_repro.py` rồi chạy lại `build_notebooks.py`, không sửa trực tiếp file `.ipynb`.
@@ -184,7 +183,7 @@ ExcelFormer Feat-Mix (d), Hid-Mix (d), Mix Tuned (t), Fully Tuned (t): đủ 10 
   |---|---|---|
   | GBDT (4 model) | eye, california, house | CPU Mac |
   | GBDT + GPU (6 model) | Brazilian_houses, credit, sulfur | Kaggle T4 (session của thành viên, `raw/exp2_large_table/`) |
-  | GPU | eye, house | Kaggle T4, `excelformer_exp1b.ipynb` |
+  | GPU | eye, house | Kaggle T4, notebook riêng sinh từ phần Exp 1b của `excelformer_repro.py` (đã gỡ khỏi repo) |
   | GPU | california | Kaggle T4, session của thành viên (`raw/exp2_large_table/california/`) |
   | GPU + GBDT | sulfur | Kaggle T4, session của thành viên (`raw/exp2_large_table/sulfur/`, version 1) |
 
