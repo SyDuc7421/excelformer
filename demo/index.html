@@ -35,6 +35,8 @@ select { font:600 17px var(--text); color:var(--ink); background:var(--wash); bo
 .plot { --cols:200px minmax(220px,1fr) repeat(var(--n),122px); margin-top:14px; }
 .row { display:grid; grid-template-columns:var(--cols); column-gap:14px; align-items:center; min-height:46px; border-bottom:1px solid var(--rule); }
 .row:not(.head):hover { background:var(--wash); }
+h3.group { margin:22px 0 0; font:600 16px var(--text); color:var(--soft); }
+tr.grouprow th { text-align:left; background:var(--wash); font-weight:600; }
 .head { min-height:36px; border-bottom:2px solid var(--ink); font-size:14px; font-weight:600; align-items:end; padding-bottom:6px; }
 .val { text-align:right; white-space:nowrap; font-size:15px; }
 .val small { color:var(--soft); font-size:13px; margin-left:5px; }
@@ -174,7 +176,7 @@ function chips(options, current, pick) {
 }
 const controls = (...kids) => $("div", {class: "controls"}, ...kids);
 
-const state = {tab: 0, column: "Feat-Mix (d)", dataset: Object.keys(D.exp1.datasets)[0], arch: "ExcelFormer"};
+const state = {tab: 0, group: "Tất cả", column: "Feat-Mix (d)", dataset: Object.keys(D.exp1.datasets)[0], arch: "ExcelFormer"};
 const set = patch => { Object.assign(state, patch); draw(); };
 const PO = [["paper", "paper"], ["our", "our experiment"]];
 const PSL = [["paper", "paper"], ["small", "our: 48 small table"], ["large", "our: 5 large table"]];
@@ -234,20 +236,33 @@ function scoreTable(per) {
     cells: [m, ...names.map(d => ({text: pm([per[d][m].mean, per[d][m].std], 4), cls: per[d][m].mean === best[d] ? "best" : ""}))]})));
 }
 
+const GROUPS2 = [["Default", "Default hyperparameter", "(d)"], ["Tuned", "Fine-tuned hyperparameter", "(t)"]];
+
 function exp2() {
   const e = D.exp2;
   const rows = [...e.rank].sort((a, b) => a.our[0] - b.our[0]);
+  const shown = GROUPS2.filter(([g]) => state.group === "Tất cả" || state.group === g);
+  const all = e.rank.flatMap(r => PO.map(([k]) => r[k][0]));
+  const lo = Math.floor(Math.min(...all)), hi = Math.ceil(Math.max(...all)); // same axis for both groups
+  const plots = shown.flatMap(([, title, tag]) => [$("h3", {class: "group"}, title),
+    plot("Mô hình", rows.filter(r => r.model.endsWith(tag)), heads(PO), {lo, hi})]);
+  const ncol = e.datasets.length + 1;
   const table = $("div", {class: "scroll"}, $("table", {},
     $("thead", {}, $("tr", {}, $("th", {}, "Mô hình"), ...e.datasets.map(d => $("th", {title: TASK[e.info[d].task][0]}, d)))),
-    $("tbody", {}, ...e.order.map(m => $("tr", {class: isOurs(m) ? "focus" : ""}, $("td", {}, m), ...e.datasets.map(d => {
-      const best = Math.max(...Object.values(e.scores[d]).map(v => v.mean));
-      const v = e.scores[d][m];
-      return $("td", {class: v.mean === best ? "best" : ""}, pm([v.mean, v.std], 4));
-    }))))));
+    $("tbody", {}, ...shown.flatMap(([, title, tag]) => {
+      const models = e.order.filter(m => m.endsWith(tag));
+      return [$("tr", {class: "grouprow"}, $("th", {colspan: ncol}, title)),
+        ...models.map(m => $("tr", {class: isOurs(m) ? "focus" : ""}, $("td", {}, m), ...e.datasets.map(d => {
+          const best = Math.max(...models.map(x => e.scores[d][x].mean));
+          const v = e.scores[d][m];
+          return $("td", {class: v.mean === best ? "best" : ""}, pm([v.mean, v.std], 4));
+        })))];
+    }))));
   return [$("p", {class: "answer"}, `Trên ${e.n} large table (${e.datasets.join(", ")}), ExcelFormer Fully Tuned đứng hạng ${rows.findIndex(r => r.model === "ExcelFormer Fully Tuned (t)") + 1} trong 10 mô hình, không đứng đầu như paper. CatBoost (t) đứng đầu.`),
-    section("Xếp hạng trên large table (Table 2)", note(rankHelp + " Paper dùng 21 large table, our experiment dùng " + e.n + " dataset khác với bộ large của Exp 3 và 4, 3 seed (paper: 5)."),
-      legend(PO), plot("Mô hình", rows, heads(PO))),
-    section("Score trên từng dataset", note("Mean ± std qua 3 seed. Dataset phân loại: AUC hoặc Accuracy, hồi quy: âm RMSE. Càng cao càng tốt, số tốt nhất mỗi cột được tô vàng."), table)];
+    section("Xếp hạng trên large table (Table 2)", note(rankHelp + " Rank tính chung cho cả 10 mô hình như paper; hai nhóm chỉ tách để dễ đọc, số tô vàng là tốt nhất trong nhóm. Paper dùng 21 large table, our experiment dùng " + e.n + " dataset khác với bộ large của Exp 3 và 4, 3 seed (paper: 5)."),
+      controls($("span", {}, "Nhóm"), chips(["Tất cả", ...GROUPS2.map(([g]) => g)], state.group, group => set({group}))),
+      legend(PO), ...plots),
+    section("Score trên từng dataset", note("Mean ± std qua 3 seed. Dataset phân loại: AUC hoặc Accuracy, hồi quy: âm RMSE. Càng cao càng tốt, số tốt nhất mỗi cột trong từng nhóm được tô vàng."), table)];
 }
 
 const wtl = v => v ? v.join(" / ") : "–";
